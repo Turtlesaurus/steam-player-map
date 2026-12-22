@@ -189,6 +189,12 @@ def main():
         return sum(v) / len(v) if len(v) * 2 >= b - a else None
     tr = trends.build(released, end, [(i, avg(i, 30), window(i, n - 60, n - 30)) for i in keep], lambda i: tagged[i])
     print("trends:", {k: v for k, v in tr["all"].items()}, len(tr["tags"]), "tags;", len(rel) - len(released), "earlier early-access games skipped")
+    # every new game's outcome and tags, one per line, so the page can work out any mix of tags
+    day0 = dt.date(2020, 1, 1)
+    write("mixes.json", [[(dt.date.fromisoformat(d) - day0).days, p if p is not None and r >= MIN_REVIEWS else -1, r,
+                          [at[t] for t in tagged[i] if t in tr["tags"]]] for i, d, p, r in sorted(released, key=lambda g: int(g[0]))])
+    print("standout mixes:", "; ".join(f"{a} + {b} {h}/{k}" for a, b, k, h in tr["mixes"]))
+    tr["mixes"] = [[at[a], at[b], k, h] for a, b, k, h in tr["mixes"]]
     tr["tags"] = {at[t]: v for t, v in tr["tags"].items()}
     with open(os.path.join(OUT, "trends.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(tr, f, ensure_ascii=False, separators=(",", ":"))

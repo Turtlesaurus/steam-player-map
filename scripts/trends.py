@@ -5,7 +5,7 @@ Demand     share of releases that reached HIT reviews, among games out for at le
 Supply     releases per 30 days over the past year, and the last 90 days against the 90 before
 Reception  middle review score, among games with enough reviews to have one
 """
-import datetime as dt, statistics
+import collections, datetime as dt, itertools, math, statistics
 
 HIT, SETTLE, SCORED, BINS, MIN_GAMES = 100, 30, 10, 12, 40
 STEPS = (50, 70, 80, 95)  # review-score bands: under 50, 50-69, 70-79, 80-94, 95+
@@ -34,6 +34,40 @@ def summarize(games):
             "now": now, "before": before}
 
 
+def low(hits, n, z=1.96):
+    """Low end of the 95% range for a share (Wilson), so a lucky handful of games can't top a list."""
+    p = hits / n
+    return (p + z * z / (2 * n) - z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / (1 + z * z / n)
+
+
+def standouts(games, tags, limit=12, least=60, per_tag=2):
+    """Pairs of genre and theme tags whose games did clearly better than those of either tag alone.
+
+    games: [(days since release, reviews, tags)]. Pairs that mostly overlap say nothing new, so they're skipped.
+    """
+    ok = {t for t, v in tags.items() if v["group"] != "other" and v["settled"]}
+    count, hits = collections.Counter(), collections.Counter()
+    for d, r, ts in games:
+        if d >= SETTLE:
+            for pair in itertools.combinations(sorted(ok & set(ts)), 2):
+                count[pair] += 1
+                hits[pair] += r >= HIT
+    odds = {t: tags[t]["hits"] / tags[t]["settled"] for t in ok}
+    found = []
+    for (a, b), n in count.items():
+        if n >= least and n < 0.6 * min(tags[a]["settled"], tags[b]["settled"]):
+            lo, best = low(hits[a, b], n), max(odds[a], odds[b])
+            if lo > best * 1.1:
+                found.append((lo, a, b, n, hits[a, b]))
+    used, out = collections.Counter(), []
+    for lo, a, b, n, h in sorted(found, reverse=True):
+        if used[a] < per_tag and used[b] < per_tag:
+            used[a] += 1
+            used[b] += 1
+            out.append((a, b, n, h))
+    return out[:limit]
+
+
 def build(released, end, played, tags_of):
     """released: [(app id, date, positive %, reviews)]; played: [(app id, players, players before or None)]"""
     last = dt.date.fromisoformat(end)
@@ -60,4 +94,6 @@ def build(released, end, played, tags_of):
         c = crowd.get(t, [0, 0, 0, 0])
         out[t] = {**summarize(g), "group": "genre" if t in GENRES else "theme" if t in THEMES else "other", "players": round(c[0]), "playing": c[3],
                   "trend": round((c[1] / c[2] - 1) * 100, 1) if c[2] else None}
-    return {"end": end, "hit": HIT, "settle": SETTLE, "all": summarize(everything), "tags": out}
+    last_day = lambda d: (last - dt.date.fromisoformat(d)).days
+    pairs = standouts([(last_day(d), r, tags_of(i)) for i, d, _, r in released], out)
+    return {"end": end, "mixes": pairs, "hit": HIT, "settle": SETTLE, "all": summarize(everything), "tags": out}

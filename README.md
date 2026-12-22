@@ -42,6 +42,7 @@ Everything after `#` describes a view, so any view can be shared:
 | `#trends-theme` | Demand and supply for theme tags |
 | `#trends-genre-table-open` | Possible openings, as a table |
 | `#trends-genre-about-roguelike` | One tag's demand, supply and reception |
+| `#trends-genre-about-cozy--horror` | A mix of two or three tags, joined by `--` |
 | `#top-week-game-730` | One game's details, by Steam app id |
 
 If you rename the repo or add your own domain, update the `canonical` and `og:` addresses at the top of `site/index.html`.
