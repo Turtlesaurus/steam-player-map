@@ -1,0 +1,83 @@
+{
+ "first": "2026-08-06",
+ "last": "2026-12-11",
+ "days": 128,
+ "newEnd": "2026-12-21",
+ "windows": {
+  "30": {
+   "start": "2026-11-22",
+   "counts": {
+    "Puzzle & casual": 734,
+    "Story & visual novels": 357,
+    "Roguelikes": 308,
+    "Strategy & MOBA": 305,
+    "Management & builders": 279,
+    "RPG": 258,
+    "Shooters": 255,
+    "Horror": 190,
+    "Idle & desktop": 187,
+    "Platformers": 177,
+    "Cards & board": 148,
+    "Vehicles & racing": 141,
+    "Sports": 131,
+    "Action adventure": 63,
+    "Life & farming sims": 50,
+    "Sandbox & sims": 32,
+    "Fighting & beat ’em ups": 29,
+    "Party & co-op": 28,
+    "Survival & crafting": 26,
+    "MMO": 16
+   }
+  },
+  "90": {
+   "start": "2026-09-23",
+   "counts": {
+    "Puzzle & casual": 2373,
+    "Story & visual novels": 1335,
+    "Roguelikes": 1069,
+    "Strategy & MOBA": 1032,
+    "Management & builders": 910,
+    "Shooters": 884,
+    "RPG": 834,
+    "Horror": 833,
+    "Platformers": 630,
+    "Idle & desktop": 625,
+    "Cards & board": 515,
+    "Vehicles & racing": 395,
+    "Sports": 366,
+    "Action adventure": 256,
+    "Life & farming sims": 189,
+    "Sandbox & sims": 104,
+    "Survival & crafting": 100,
+    "Fighting & beat ’em ups": 98,
+    "Party & co-op": 81,
+    "MMO": 56
+   }
+  },
+  "365": {
+   "start": "2025-12-22",
+   "counts": {
+    "Puzzle & casual": 5598,
+    "Story & visual novels": 3850,
+    "Roguelikes": 2527,
+    "Shooters": 2340,
+    "RPG": 2339,
+    "Strategy & MOBA": 2297,
+    "Horror": 2240,
+    "Platformers": 2032,
+    "Management & builders": 1867,
+    "Idle & desktop": 1395,
+    "Cards & board": 1090,
+    "Vehicles & racing": 917,
+    "Action adventure": 842,
+    "Sports": 804,
+    "Life & farming sims": 365,
+    "Sandbox & sims": 264,
+    "Survival & crafting": 252,
+    "Fighting & beat ’em ups": 216,
+    "Party & co-op": 152,
+    "MMO": 131
+   }
+  }
+ }
+}

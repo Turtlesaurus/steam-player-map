@@ -1,0 +1,35 @@
+# Steam player map
+
+A Finviz-style map of Steam: the 1,000 most-played games by category, and what's newly released.
+It's a static site in `site/`, with no build step or server. A GitHub Action refreshes the data every day.
+
+## Put it online
+
+1. Make the repo public. GitHub Pages needs that on a free plan.
+2. Go to **Settings > Pages** and set **Source** to **GitHub Actions**.
+3. Go to **Actions > Update data and publish > Run workflow**.
+
+The site then updates itself every day at about 11:23 UTC.
+
+## Run it locally
+
+    python scripts/update.py          # downloads about 75 MB, needs about 3 GB of memory
+    python -m http.server -d site     # then open http://localhost:8000
+
+## Change things
+
+| To change | Edit |
+|---|---|
+| A game in the wrong category | `scripts/overrides.json` (Steam app id: category) |
+| How tags map to categories | `scripts/categories.py` |
+| Tile sizing or the one-quarter cap | `weight` and `CAP` in `site/index.html` |
+| New-release windows, review minimum, explicit-game filter | top of `scripts/update.py` |
+| The classifier for games with no tags | `scripts/train_model.py` |
+
+## Data
+
+- **Player counts and reviews:** [The Game Census](https://thegamecensus.com/data), CC BY 4.0. Credit is required and is in the page footer.
+- **Release dates, tags, descriptions and newer reviews:** [Game Gauntlets catalogue](https://github.com/leinstay/steamdb), published under GPL-3.0. Read its terms before charging for this site.
+- `history/` keeps every day of player counts, so games that drop off the list keep their past. The year view turns on by itself after 395 days of data.
+
+Not affiliated with Valve or Steam.
