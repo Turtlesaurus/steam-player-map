@@ -74,7 +74,7 @@ footer{background:var(--panel);padding:22px 16px 30px;font-size:15px;color:#cdd4
 <section class="moves"><div><h2 id="t1"></h2><p class="dim" id="s1"></p><div id="up"></div></div><div><h2 id="t2"></h2><p class="dim" id="s2"></p><div id="dn"></div></div></section>
 <footer>
   <h2>How to read this</h2><div>
-  <p><b>Most played.</b> Tile size follows player count on a logarithmic scale, and no game takes more than a quarter of its category. Compare sizes loosely and read the numbers for exact values. Players means the highest number seen online at once each day, averaged over the period. Smaller games may be checked only once a day, so their one-day changes are jumpy. Week and month are steadier.</p>
+  <p><b>Most played.</b> Tile size follows player count on a logarithmic scale, and no game takes more than a quarter of its category. Compare sizes loosely and read the numbers for exact values. Players means the highest number seen online at once each day, averaged over the period. Smaller games may be checked only once a day, so their one-day changes are jumpy. Week and month are steadier. A dash means there isn’t enough earlier data to compare.</p>
   <p><b>New releases.</b> Each category’s area follows how many games came out in it. Tiles are the games with 10 or more reviews, sized by review count, up to the 1,000 most-reviewed. The striped tile stands for all the rest.</p>
   <p><b>Review score</b> is the share of Steam reviews that are positive, over the game’s whole life. Most games score well, so slate marks a typical 75%, green is 95% or higher and red is 50% or lower. Gray means fewer than 10 reviews.</p>
   <p><b>Categories</b> are one per game. Established games are sorted by their Steam tags. New games rarely have tags yet, so theirs are estimated from the store description, and some will be wrong. Explicit games are left out where the tags or text say so.</p>
@@ -111,8 +111,10 @@ function periods(){const N=DAYS,d=i=>dm(addDay(START,i)),y=addDay(START,N-1).get
 const isNew=()=>S.m==='new',rev=()=>isNew()||S.col==='review';
 const save=()=>{try{localStorage.setItem('spm',JSON.stringify({m:S.m,p:S.p,n:S.n,col:S.col,alt:S.alt}))}catch(e){}};
 const fmt=n=>n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?Math.round(n/1e3)+'K':n>=1e3?(n/1e3).toFixed(1)+'K':Math.round(n)+'';
-const pct=c=>c==null?'new':(c>0?'+':c<0?'−':'')+(Math.abs(c)>=100?Math.round(Math.abs(c)):Math.abs(c).toFixed(1))+'%';
+const pct=c=>c==null?'–':(c>0?'+':c<0?'−':'')+(Math.abs(c)>=100?Math.round(Math.abs(c)):Math.abs(c).toFixed(1))+'%';
 const cls=c=>c>0?'up':c<0?'down':'';
+/* earlier-period average, only if at least half its days have data */
+const before=(s,[i,j])=>{let n=0;for(let k=i;k<j;k++)if(s[k]!=null)n++;return n*2>=j-i?mean(s,[i,j]):null};
 const mean=(s,[i,j])=>{let t=0,n=0;for(;i<j;i++)if(s[i]!=null){t+=s[i];n++}return n?t/n:null};
 const MID=[62,69,81],RG=[[214,45,52],[24,138,62]],BO=[[190,88,12],[32,108,204]];
 const color=(c,m)=>{const e=(S.alt?BO:RG)[c>0?1:0],t=Math.min(1,Math.abs(c||0)/m)**.8;return`rgb(${MID.map((v,i)=>Math.round(v+(e[i]-v)*t))})`};
@@ -154,7 +156,7 @@ function group(sizeOf){const m=new Map;for(const g of cur){if(!m.has(g.cat))m.se
 function compute(){
   if(isNew()){const W=WIN[S.n];cur=NEWS.filter(g=>g.rel>=W.start);for(const g of cur)g.n=g.rev;cur.sort(ord);cur=cur.slice(0,TOP);cur.forEach((g,i)=>{g.r=i+1;g.w=weight(g.n,MINREV)});
     cats=group();for(const[name,k]of Object.entries(W.counts)){let c=cats.find(c=>c.name===name);if(!c)cats.push(c={name,list:[],avg:null});c.count=k;c.s=k}}
-  else{const P=PER[S.p];for(const g of TOPS){g.n=mean(g.d,P.a)||0;const b=mean(g.d,P.b);g.b=b;g.ch=b?(g.n/b-1)*100:null}
+  else{const P=PER[S.p];for(const g of TOPS){g.n=mean(g.d,P.a)||0;const b=before(g.d,P.b);g.b=b;g.ch=b?(g.n/b-1)*100:null}
     cur=[...TOPS].sort(ord).slice(0,TOP);const base=cur[cur.length-1].n;cur.forEach((g,i)=>{g.r=i+1;g.w=weight(g.n,base)});
     cats=group();for(const c of cats){let n=0,b=0;for(const g of c.list)if(g.b){n+=g.n;b+=g.b}c.ch=b?(n/b-1)*100:null;c.s=c.list.reduce((a,g)=>a+g.s,0)}}
   cats.sort((a,b)=>b.s-a.s);if(S.c&&!cats.some(c=>c.name===S.c))S.c=''}
@@ -201,7 +203,7 @@ function show(g){open=g;$('tip').hidden=true;$('hits').hidden=true;$('dn1').text
   const y=g.rel?new Date(g.rel+'T12:00').toLocaleDateString('en-US',{month:'short',year:'numeric'}):'';
   $('dmeta').textContent=[g.cat,g.rel?local(g.rel).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'',g.free?'Free to play':''].filter(Boolean).join(' · ');
   const sc=score(g),box=(v,l,c='')=>`<div><b class="${c}">${v}</b>${l}</div>`,R=box(sc==null?'–':sc+'%','positive',sc==null?'':sc>=75?'up':'down')+box(fmt(g.rev||0),'reviews');
-  const chg=p=>{const a=mean(g.d,PER[p].a),b=mean(g.d,PER[p].b),c=a!=null&&b?(a/b-1)*100:null;return box(pct(c),'vs '+p+' before',cls(c))};
+  const chg=p=>{const a=mean(g.d,PER[p].a),b=before(g.d,PER[p].b),c=a!=null&&b?(a/b-1)*100:null;return box(pct(c),'vs '+p+' before',cls(c))};
   $('nums').innerHTML=g.d?box(fmt(mean(g.d,PER.week.a)||0),'players')+chg('week')+R:R;$('spark').style.display=$('read').style.display=g.d?'':'none';
   $('go').href='https://store.steampowered.com/app/'+Number(g.id);if(!$('dlg').open)$('dlg').showModal();spark()}
 const at=e=>{const r=$('spark').getBoundingClientRect();spark(Math.max(0,Math.min(DAYS-1,Math.round((e.clientX-r.left-4)/(r.width-8)*(DAYS-1)))))};
@@ -220,7 +222,7 @@ $('q').addEventListener('input',()=>{const q=$('q').value.trim().toLowerCase(),r
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('hits').querySelector('button')?.click();if(e.key==='Escape')$('hits').hidden=true});
 document.addEventListener('click',e=>{if(!e.target.closest('.find'))$('hits').hidden=true});
 $('map').addEventListener('pointermove',e=>{const t=e.pointerType==='mouse'&&e.target.closest('.t[data-i]'),tip=$('tip');if(!t){tip.hidden=true;return}const g=G[t.dataset.i];
-  tip.innerHTML=`<b>${esc(g.name)}</b><br>${esc(g.cat)}, #${g.r} overall<br>${isNew()?'Released '+dm(local(g.rel)):Math.round(g.n).toLocaleString()+' players, '+(g.ch==null?'no earlier data':pct(g.ch))}<br>${score(g)==null?'Too few reviews':score(g)+'% positive, '+fmt(g.rev)+' reviews'}`;tip.hidden=false;
+  tip.innerHTML=`<b>${esc(g.name)}</b><br>${esc(g.cat)}, #${g.r} overall<br>${isNew()?'Released '+dm(local(g.rel)):Math.round(g.n).toLocaleString()+' players, '+(g.ch==null?'not enough earlier data to compare':pct(g.ch))}<br>${score(g)==null?'Too few reviews':score(g)+'% positive, '+fmt(g.rev)+' reviews'}`;tip.hidden=false;
   tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+tip.offsetHeight+24>innerHeight?e.clientY-tip.offsetHeight-12:e.clientY+16)+'px'});
 $('map').addEventListener('pointerleave',()=>$('tip').hidden=true);
 let lw=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w!==lw){lw=w;if(S.v==='map')draw();spark()}});ro.observe(document.body);
@@ -232,7 +234,7 @@ async function boot(old){if(old&&old.p)Object.assign(S,old);
     await Promise.race([document.fonts.load('600 20px "Barlow Semi Condensed"').catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
     const mk=([id,name,cat,rel,free,pos,rev,d])=>({id,name,cat,rel,free,pos,rev,d});TOPS=rows.map(mk);const by=new Map(TOPS.map(g=>[g.id,g]));
     NEWS=news.map(a=>{const g=mk(a);g.d=by.get(g.id)?.d;return g});G=[...TOPS,...NEWS];G.forEach((g,i)=>g.i=i);
-    $('cover').textContent=`Player data runs from ${dm(START)} to ${dm(addDay(START,DAYS-1))} and covers games that are popular now, so ones that faded earlier are missing. New releases run to ${dm(local(META.newEnd))}, and the newest have had little time to collect reviews.`;
+    $('cover').textContent=`Player data runs from ${dm(START)} to ${dm(addDay(START,DAYS-1))} and covers games that are popular now, so ones that faded earlier are missing. Some games were only tracked from mid-December. New releases run to ${dm(local(META.newEnd))}, and the newest have had little time to collect reviews.`;
     $('cat').insertAdjacentHTML('beforeend',[...new Set(G.map(g=>g.cat))].sort().map(c=>`<option>${esc(c)}</option>`).join(''));
     for(const g of G){if(g.i>=TOPS.length&&by.has(g.id))continue;const k=g.name.split(/: | - | – /)[0];series.set(k,(series.get(k)||0)+1)}
     compute();draw()}catch(e){console.error(e);$('load').textContent='The game data didn’t load. Reload the page to try again.'}}
