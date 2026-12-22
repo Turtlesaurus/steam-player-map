@@ -6,6 +6,7 @@
 import argparse, collections, csv, datetime as dt, glob, gzip, io, json, os, re, sys, urllib.request
 
 from categories import category, plain
+from tags import tags_for
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT, HIST = os.path.join(ROOT, "site", "data"), os.path.join(ROOT, "history")
@@ -126,18 +127,32 @@ def main():
     rel = [g for g in rel if g["release_date"] >= start[max(NEW_WINDOWS)]
            and not set(g.get("tags") or []) & EXPLICIT_TAGS and not EXPLICIT.search(g["name"] + " " + plain(g.get("description")))]
     counts, new, keepnew = {w: collections.Counter() for w in NEW_WINDOWS}, {}, set()
+    tagged, by_tag = {}, {w: collections.defaultdict(collections.Counter) for w in NEW_WINDOWS}
     for g in rel:
         i = str(g["steam_appid"])
-        c, (pos, rev) = category(i, g), reviews(i, g)
+        c, (pos, rev), tagged[i] = category(i, g), reviews(i, g), tags_for(g)
         for w in NEW_WINDOWS:
             if g["release_date"] >= start[w]:
                 counts[w][c] += 1
+                for t in tagged[i]:
+                    by_tag[w][t][c] += 1
         if rev >= MIN_REVIEWS:
             new[i] = [int(i), clean(g["name"]), c, g["release_date"], int(any(x.lower() == "free to play" for x in g.get("genres") or [])), pos, rev]
     for w in NEW_WINDOWS:
         keepnew |= set(sorted((i for i in new if new[i][3] >= start[w]), key=lambda i: (-new[i][6], int(i)))[:TOP])
     write("games.json", rows)
     write("new.json", [new[i] for i in sorted(keepnew, key=lambda i: (-new[i][6], int(i)))])
+
+    # --- searchable tags: names, then each shown game's tags as positions in that list -------------
+    for i in keep:
+        tagged.setdefault(i, tags_for(meta.get(i)))
+    shown = sorted(keep | keepnew, key=int)
+    names = sorted({t for i in shown for t in tagged[i]} | {t for w in by_tag.values() for t in w}, key=str.lower)
+    at, cats = {t: k for k, t in enumerate(names)}, sorted({c for w in counts.values() for c in w})
+    with open(os.path.join(OUT, "tags.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"tags": names, "cats": cats, "games": {i: [at[t] for t in tagged[i]] for i in shown},
+                   "released": {str(w): {at[t]: {cats.index(c): n for c, n in sorted(v.items())} for t, v in sorted(by_tag[w].items())} for w in NEW_WINDOWS}},
+                  f, ensure_ascii=False, separators=(",", ":"))
     json.dump({"first": first, "last": last, "days": n, "newEnd": end,
                "windows": {str(w): {"start": start[w], "counts": dict(counts[w].most_common())} for w in NEW_WINDOWS}},
               open(os.path.join(OUT, "meta.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)

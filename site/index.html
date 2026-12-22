@@ -2,7 +2,12 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Steam player map</title>
-<meta name="claude:search" content="A Finviz-style heat map (treemap) of the 1,000 most-played Steam games, grouped into categories. Tile size follows player count. A second view maps new releases by how many games came out in each category. Color by player change or review score, switch periods, zoom into a category, search, or read it as a ranked list. Dark, dense, red and green tiles.">
+<meta name="claude:search" content="A Finviz-style heat map (treemap) of the 1,000 most-played Steam games, grouped into categories. Tile size follows player count. A second view maps new releases by how many games came out in each category. Color by player change or review score, switch periods, zoom in, search games and tags, or read it as a ranked list. Dark, dense, red and green tiles.">
+<link rel="canonical" href="https://turtlesaurus.github.io/steam-player-map/">
+<meta name="description" content="See what Steam is playing at a glance: the 1,000 most-played games and the newest releases, mapped by category, tag, player change and review score.">
+<meta property="og:type" content="website"><meta property="og:title" content="Steam player map"><meta property="og:url" content="https://turtlesaurus.github.io/steam-player-map/">
+<meta property="og:description" content="The 1,000 most-played Steam games and the newest releases, updated daily as a heat map. Search any tag."><meta property="og:image" content="https://turtlesaurus.github.io/steam-player-map/preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#13161b;--panel:#1e232b;--line:#343b47;--ink:#f3f5f8;--dim:#aab3c0;--up:#5fd38a;--down:#ff8585}
@@ -24,21 +29,26 @@ h1{font-size:clamp(26px,4vw,34px);line-height:1.05;font-weight:700}
 .seg button{border:0;border-radius:0;background:none;color:var(--dim);height:42px}
 .seg button[aria-pressed=true]{background:#e9edf3;color:#13161b;font-weight:700}
 #cat{flex:1 1 170px;max-width:260px}.find{position:relative;flex:1 1 170px;max-width:340px}#q{width:100%}
-#hits{position:absolute;z-index:5;top:48px;left:0;right:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 12px 30px #000a}
+#share{flex:none}.head{display:flex;justify-content:space-between;align-items:start;gap:12px}#link{overflow-wrap:anywhere;user-select:all}
+.chip{height:40px;border-radius:20px;padding:0 14px;font-size:15px}.chip:hover{background:#2b323d}.chip.on{background:#e9edf3;color:#13161b;font-weight:700}.chip small{color:var(--dim);margin-left:6px;font-size:14px}
+#tagrow,.chips{display:flex;flex-wrap:wrap;gap:8px}#hits p{padding:8px 12px 2px;font-size:14px}
+#hits{position:absolute;z-index:5;top:48px;left:0;min-width:100%;width:min(340px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 12px 30px #000a}
 #hits button{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;border:0;border-radius:0;text-align:left}
 #hits button:hover{background:#2b323d}#hits span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){header{padding:14px 12px 10px}header{gap:10px}.wide{flex:1 1 100%}.wide button{flex:1;padding:0 4px}#cat{max-width:none;order:1}#view{order:2}.find{max-width:none;flex:1 1 140px;order:3}#col{order:4;flex:1 1 140px}}
 </style>
 <header>
-  <div><h1>Steam player map</h1><p class="dim" id="sub">The 1,000 most-played games</p></div>
+  <div class="head"><div><h1>Steam player map</h1><p class="dim" id="sub">The 1,000 most-played games</p></div><button id="share">Copy link</button></div>
   <div class="bar">
     <div class="seg wide" id="mode" role="group" aria-label="Games shown"><button data-m="top">Most played</button><button data-m="new">New releases</button></div>
     <div class="seg wide" id="per" role="group" aria-label="Period"></div>
     <select id="cat" aria-label="Category"><option value="">All categories</option></select>
-    <div class="find"><input id="q" type="search" placeholder="Find a game" aria-label="Find a game" autocomplete="off"><div id="hits" hidden></div></div>
+    <div class="find"><input id="q" type="search" placeholder="Find a game or tag" aria-label="Find a game or tag" autocomplete="off"><div id="hits" hidden></div></div>
     <select id="col" aria-label="Color by"><option value="change">Color: player change</option><option value="review">Color: review score</option></select>
     <div class="seg" id="view" role="group" aria-label="View"><button data-v="map">Map</button><button data-v="list">List</button></div>
   </div>
+  <p id="link" class="dim" hidden></p>
+  <div id="tagrow" hidden><button class="chip on" id="untag"></button><button class="chip" id="alltags">All tags</button></div>
 </header>
 
 <style>
@@ -78,6 +88,7 @@ footer{background:var(--panel);padding:22px 16px 30px;font-size:15px;color:#cdd4
   <p><b>New releases.</b> Each category’s area follows how many games came out in it. Tiles are the games with 10 or more reviews, sized by review count, up to the 1,000 most-reviewed. The striped tile stands for all the rest.</p>
   <p><b>Review score</b> is the share of Steam reviews that are positive, over the game’s whole life. Most games score well, so slate marks a typical 75%, green is 95% or higher and red is 50% or lower. Gray means fewer than 10 reviews.</p>
   <p><b>Categories</b> are one per game. Established games are sorted by their Steam tags. New games rarely have tags yet, so theirs are estimated from the store description, and some will be wrong. Explicit games are left out where the tags or text say so.</p>
+  <p><b>Tags</b> let one game appear in many searches. Games with Steam tags use those. New games without them get their store genres, plus any tag their description names, so tag searches can miss some new releases.</p>
   <p id="cover"></p>
   <p>Player counts and reviews: <a href="https://thegamecensus.com/data">The Game Census</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, averaged and regrouped here. Release dates, tags and newer reviews: <a href="https://github.com/leinstay/steamdb">Game Gauntlets catalogue</a>. Not affiliated with Valve or Steam.</p></div>
 </footer>
@@ -89,22 +100,26 @@ dialog::backdrop{background:#000a}
 .top{display:flex;gap:12px;justify-content:space-between;align-items:start}.top h2{font-size:26px}.top button{flex:none;width:44px;padding:0;font-size:22px}
 .nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 6px}.nums div{font-size:14px;color:var(--dim)}.nums b{display:block;font-size:20px;color:var(--ink)}.nums b.up{color:var(--up)}.nums b.down{color:var(--down)}
 #read{font-size:14px;min-height:20px}#spark{display:block;width:100%;height:150px;touch-action:pan-y}
-.go{display:flex;align-items:center;justify-content:center;height:46px;border-radius:8px;background:#e9edf3;color:#13161b;font-weight:700;text-decoration:none;margin-top:12px}
+.two{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:14px}.two button{height:46px}#gtags{margin-top:8px;max-height:140px;overflow-y:auto}
+#tf{width:100%;margin:12px 0}#tlist{max-height:55vh;overflow-y:auto;align-content:start}#tdlg{min-height:min(70vh,560px)}
+.go{display:flex;align-items:center;justify-content:center;height:46px;border-radius:8px;background:#e9edf3;color:#13161b;font-weight:700;text-decoration:none}
 </style>
-<dialog id="dlg" aria-labelledby="dn1"><div class="top"><div><h2 id="dn1"></h2><p class="dim" id="dmeta"></p></div><button id="x" aria-label="Close">×</button></div><div class="nums" id="nums"></div><p class="dim" id="read"></p><svg id="spark" role="img" aria-label="Daily players since August 6"></svg><a class="go" id="go" target="_blank" rel="noopener">Open on Steam</a></dialog>
+<dialog id="dlg" aria-labelledby="dn1"><div class="top"><div><h2 id="dn1"></h2><p class="dim" id="dmeta"></p></div><button id="x" aria-label="Close">×</button></div><div class="nums" id="nums"></div><p class="dim" id="read"></p><svg id="spark" role="img" aria-label="Daily players over time"></svg><div class="chips" id="gtags"></div><div class="two"><button id="share2">Copy link</button><a class="go" id="go" target="_blank" rel="noopener">Open on Steam</a></div></dialog>
+<dialog id="tdlg" aria-labelledby="th"><div class="top"><div><h2 id="th">All tags</h2><p class="dim" id="tsub"></p></div><button id="tx" aria-label="Close">×</button></div><input id="tf" type="search" placeholder="Filter tags" aria-label="Filter tags" autocomplete="off"><div class="chips" id="tlist"></div></dialog>
 <div id="tip" hidden></div>
 
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const CAP=.25,TOP=1000,MINREV=10,GAP=1,HEAD=17,REST=.2,FONT='"Barlow Semi Condensed","Roboto Condensed","Arial Narrow",sans-serif';
-let G=[],TOPS=[],NEWS=[],META,DAYS=0,START,PER={},WIN={},S={m:'top',p:'week',n:'30',c:'',v:'map',col:'change',alt:false},cur=[],shown=[];
+let G=[],TOPS=[],NEWS=[],META,DAYS=0,START,PER={},WIN={},TG,POOL=[],S={m:'top',p:'week',n:'30',c:'',t:'',v:'map',col:'change',alt:false},cur=[],shown=[];
 try{const o=JSON.parse(localStorage.getItem('spm')||'{}');for(const k of['m','p','n','col','alt'])if(k in o)S[k]=o[k]}catch(e){}
 const addDay=(d,i)=>{const t=new Date(d);t.setDate(t.getDate()+i);return t},dm=t=>t.toLocaleDateString('en-US',{month:'short',day:'numeric'}),local=s=>new Date(s+'T12:00');
+const span=(a,b)=>dm(a)+(a.getMonth()===b.getMonth()?'–'+b.getDate():' – '+dm(b));
 /* periods: size window a, comparison window b (day indexes, end exclusive), full-color change in % */
 function periods(){const N=DAYS,d=i=>dm(addDay(START,i)),y=addDay(START,N-1).getFullYear(),year=N>=395,first=START.toLocaleDateString('en-US',{month:'short'});
   PER={day:{l:'Day',a:[N-1,N],b:[N-2,N-1],max:30,vs:`${d(N-1)} compared with ${d(N-2)}`,sub:`${d(N-1)}, ${y}`},
-  week:{l:'Week',a:[N-7,N],b:[N-14,N-7],max:25,vs:`${d(N-7)} – ${d(N-1)} compared with the week before`,sub:`${d(N-7)} – ${d(N-1)}, ${y}`},
+  week:{l:'Week',a:[N-7,N],b:[N-14,N-7],max:25,vs:`${span(addDay(START,N-7),addDay(START,N-1))} compared with the week before`,sub:`${span(addDay(START,N-7),addDay(START,N-1))}, ${y}`},
   month:{l:'Month',a:[N-30,N],b:[N-60,N-30],max:40,vs:'Last 30 days compared with the 30 before',sub:`30 days to ${d(N-1)}, ${y}`},
   all:{l:year?'Year':'Since '+first,a:[N-30,N],b:year?[N-395,N-365]:[0,30],max:60,vs:year?'Last 30 days compared with a year earlier':`Last 30 days compared with ${d(0)} – ${d(29)}`,sub:`30 days to ${d(N-1)}, ${y}`}};
   WIN=Object.fromEntries(Object.entries(META.windows).map(([k,w])=>[k,{l:k==='365'?'Past year':k+' days',start:w.start,counts:w.counts,total:Object.values(w.counts).reduce((a,b)=>a+b,0)}]))}
@@ -150,17 +165,18 @@ function label(g,w,h){if(w<24||h<12)return'';const b=brief(g.name);let f=fit(g.n
   f=f||fit(g.name,w,h,false)||fit(b,w,h,false)||clip(b,w,h);
   return f?`<span style="font-size:${f.s.toFixed(1)}px">${f.L.map(esc).join('<br>')}</span>`+(f.p?`<small style="font-size:${f.p.toFixed(1)}px">${val(g)}</small>`:''):''}
 
-const ord=(a,b)=>b.n-a.n;
+const ord=(a,b)=>b.n-a.n,tagged=()=>{const k=TG.tags.indexOf(S.t);cur=S.t?POOL.filter(g=>g.t.includes(k)):POOL;return k};
 function group(sizeOf){const m=new Map;for(const g of cur){if(!m.has(g.cat))m.set(g.cat,[]);m.get(g.cat).push(g)}
   return[...m].map(([name,list])=>{cap(list);const sc=list.map(score).filter(x=>x!=null);return{name,list,avg:sc.length?Math.round(sc.reduce((a,b)=>a+b)/sc.length):null,s:0}})}
 function compute(){
   if(isNew()){const W=WIN[S.n];cur=NEWS.filter(g=>g.rel>=W.start);for(const g of cur)g.n=g.rev;cur.sort(ord);cur=cur.slice(0,TOP);cur.forEach((g,i)=>{g.r=i+1;g.w=weight(g.n,MINREV)});
-    cats=group();for(const[name,k]of Object.entries(W.counts)){let c=cats.find(c=>c.name===name);if(!c)cats.push(c={name,list:[],avg:null});c.count=k;c.s=k}}
+    POOL=cur;const tk=tagged(),cnt=S.t?Object.fromEntries(Object.entries(TG.released[S.n][tk]||{}).map(([c,n])=>[TG.cats[c],n])):W.counts;total=Object.values(cnt).reduce((a,b)=>a+b,0);
+    cats=group();for(const[name,k]of Object.entries(cnt)){let c=cats.find(c=>c.name===name);if(!c)cats.push(c={name,list:[],avg:null});c.count=k;c.s=k}}
   else{const P=PER[S.p];for(const g of TOPS){g.n=mean(g.d,P.a)||0;const b=before(g.d,P.b);g.b=b;g.ch=b?(g.n/b-1)*100:null}
-    cur=[...TOPS].sort(ord).slice(0,TOP);const base=cur[cur.length-1].n;cur.forEach((g,i)=>{g.r=i+1;g.w=weight(g.n,base)});
+    cur=[...TOPS].sort(ord).slice(0,TOP);const base=cur[cur.length-1].n;cur.forEach((g,i)=>{g.r=i+1;g.w=weight(g.n,base)});POOL=cur;tagged();
     cats=group();for(const c of cats){let n=0,b=0;for(const g of c.list)if(g.b){n+=g.n;b+=g.b}c.ch=b?(n/b-1)*100:null;c.s=c.list.reduce((a,g)=>a+g.s,0)}}
   cats.sort((a,b)=>b.s-a.s);if(S.c&&!cats.some(c=>c.name===S.c))S.c=''}
-let cats=[];
+let cats=[],total=0;
 const tile=([g,x,y,w,h])=>{w-=GAP;h-=GAP;if(w<=0||h<=0)return'';const box=`left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px`;
   if(g.more){const t='+'+g.more.toLocaleString();return`<div class="t more" style="${box}">${w>=28&&h>=15?t+(w>70?' more':''):''}</div>`}
   return`<div class="t" data-i="${g.i}" style="${box};background:${paint(g)}">${label(g,w,h)}</div>`};
@@ -174,19 +190,21 @@ function drawMap(){const el=$('map'),w=el.clientWidth,phone=w<620;
     if(hh)out+=`<button class="h" data-c="${esc(btn)}" title="${esc(btn?'Zoom into '+c.name:'Back to all categories')}" style="left:${x}px;top:${y}px;width:${cw}px;background:${bg}">${btn?'':'← '}${esc(head)}</button>`;
     out+=inner(c,x,y+hh+(hh?GAP:0),cw,ch-hh-(hh?GAP:0)).map(tile).join('')};
   if(S.c)one(cats.find(c=>c.name===S.c),0,0,w,h,'');else for(const[c,x,y,cw,ch]of squarify(cats,0,0,w,h))one(c,x,y,Math.max(2,cw-4),Math.max(2,ch-4),c.name);
+  if(!cats.length)out=`<p id="load" class="dim">No games here are tagged ${esc(S.t)}. Try another period or view.</p>`;
   el.innerHTML=out}
 const inCat=()=>S.c?cur.filter(g=>g.cat===S.c):cur;
 function drawList(){shown=inCat();const R=rev();$('list').innerHTML=`<table><thead><tr><th>#</th><th>Game</th><th>${isNew()?'Reviews':'Players'}</th><th>${R?'Positive':'Change'}</th></tr></thead><tbody>`+shown.map(g=>`<tr data-i="${g.i}"><td>${g.r}</td><td><button>${esc(g.name)}</button><small>${esc(g.cat)}${isNew()?', '+dm(local(g.rel)):''}</small></td><td>${Math.round(g.n).toLocaleString()}</td><td class="${vcls(g)}">${val(g)}</td></tr>`).join('')+'</tbody></table>'}
 function drawMoves(){const row=g=>`<button data-i="${g.i}"><span>${esc(g.name)}</span><span class="dim">${fmt(g.n)}</span><b class="${vcls(g)}">${val(g)}</b></button>`,put=(i,t,s,l)=>{$('t'+i).textContent=t;$('s'+i).textContent=s;$(i===1?'up':'dn').innerHTML=l.slice(0,6).map(row).join('')||'<p class="dim">None in this view</p>'};const L=inCat();
-  if(isNew()){const m=S.c?20:100;put(1,'Most reviewed','Review count and share positive',L);put(2,'Best reviewed',`Games with ${m} or more reviews`,L.filter(g=>g.rev>=m).sort((a,b)=>b.pos-a.pos||b.rev-a.rev))}
-  else if(rev()){const p=L.filter(g=>g.n>=(S.c?1000:5000)&&score(g)!=null).sort((a,b)=>b.pos-a.pos||b.rev-a.rev),t=`Games averaging ${S.c?'1,000':'5,000'} or more players`;put(1,'Best reviewed',t,p);put(2,'Worst reviewed',t,[...p].reverse())}
-  else{const p=L.filter(g=>g.n>=(S.c?1000:5000)&&g.ch!=null).sort((a,b)=>b.ch-a.ch),t=`Games averaging ${S.c?'1,000':'5,000'} or more players`;put(1,'Climbing fastest',t,p.filter(g=>g.ch>0));put(2,'Falling fastest',t,p.filter(g=>g.ch<0).reverse())}}
+  if(isNew()){const m=S.c||S.t?20:100;put(1,'Most reviewed','Review count and share positive',L);put(2,'Best reviewed',`Games with ${m} or more reviews`,L.filter(g=>g.rev>=m).sort((a,b)=>b.pos-a.pos||b.rev-a.rev))}
+  else if(rev()){const p=L.filter(g=>g.n>=(S.c||S.t?1000:5000)&&score(g)!=null).sort((a,b)=>b.pos-a.pos||b.rev-a.rev),t=`Games averaging ${S.c||S.t?'1,000':'5,000'} or more players`;put(1,'Best reviewed',t,p);put(2,'Worst reviewed',t,[...p].reverse())}
+  else{const p=L.filter(g=>g.n>=(S.c||S.t?1000:5000)&&g.ch!=null).sort((a,b)=>b.ch-a.ch),t=`Games averaging ${S.c||S.t?'1,000':'5,000'} or more players`;put(1,'Climbing fastest',t,p.filter(g=>g.ch>0));put(2,'Falling fastest',t,p.filter(g=>g.ch<0).reverse())}}
 function draw(){if(!G.length)return;const N=isNew(),R=rev(),P=PER[S.p],W=WIN[S.n];document.documentElement.classList.toggle('alt',S.alt);
   const opts=N?WIN:PER,sel=N?S.n:S.p;$('per').innerHTML=Object.entries(opts).map(([k,o])=>`<button data-p="${k}" aria-pressed="${k===sel}">${esc(o.l)}</button>`).join('');
   for(const[id,k,v]of[['mode','m',S.m],['view','v',S.v]])document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[k]===v));
   $('cat').value=S.c;$('col').value=S.col;$('col').hidden=N;$('pal').setAttribute('aria-pressed',S.alt);$('pal').textContent=S.alt?'Red and green':'Colorblind colors';
   const c=S.c&&cats.find(c=>c.name===S.c);
-  $('sub').textContent=N?`${(c?c.count:W.total).toLocaleString()} games${c?' in '+S.c+',':''} released ${dm(local(W.start))}${W.start.slice(0,4)===META.newEnd.slice(0,4)?'':', '+W.start.slice(0,4)} – ${dm(local(META.newEnd))}, ${META.newEnd.slice(0,4)}`:(c?`${inCat().length} games in ${S.c}`:'The 1,000 most-played games')+', '+P.sub;
+  $('sub').textContent=N?`${(c?c.count:total).toLocaleString()} ${S.t?S.t+' ':''}games${c?' in '+S.c+',':''} released ${dm(local(W.start))}${W.start.slice(0,4)===META.newEnd.slice(0,4)?'':', '+W.start.slice(0,4)} – ${dm(local(META.newEnd))}, ${META.newEnd.slice(0,4)}`:(c||S.t?`${inCat().length} ${S.t?S.t+' ':''}games${c?' in '+S.c:''} in the top 1,000`:'The 1,000 most-played games')+', '+P.sub;
+  $('tagrow').hidden=!S.t;$('untag').innerHTML=esc(S.t)+' ×';$('untag').setAttribute('aria-label','Remove tag '+S.t);
   $('lo').textContent=R?'50%':'−'+P.max+'%';$('hi').textContent=R?'95% positive':'+'+P.max+'%';$('vs').textContent=N?'Category size: number of games released':R?'Share of positive Steam reviews':P.vs;
   $('ramp').style.background=`linear-gradient(90deg,${[-1,-.5,0,.5,1].map(t=>color(t,1))})`;
   $('map').hidden=S.v!=='map';$('list').hidden=S.v!=='list';S.v==='map'?drawMap():drawList();drawMoves();$('tip').hidden=true}
@@ -205,39 +223,65 @@ function show(g){open=g;$('tip').hidden=true;$('hits').hidden=true;$('dn1').text
   const sc=score(g),box=(v,l,c='')=>`<div><b class="${c}">${v}</b>${l}</div>`,R=box(sc==null?'–':sc+'%','positive',sc==null?'':sc>=75?'up':'down')+box(fmt(g.rev||0),'reviews');
   const chg=p=>{const a=mean(g.d,PER[p].a),b=before(g.d,PER[p].b),c=a!=null&&b?(a/b-1)*100:null;return box(pct(c),'vs '+p+' before',cls(c))};
   $('nums').innerHTML=g.d?box(fmt(mean(g.d,PER.week.a)||0),'players')+chg('week')+R:R;$('spark').style.display=$('read').style.display=g.d?'':'none';
-  $('go').href='https://store.steampowered.com/app/'+Number(g.id);if(!$('dlg').open)$('dlg').showModal();spark()}
+  $('gtags').innerHTML=g.t.slice(0,20).map(k=>`<button class="chip" data-t="${k}">${esc(TG.tags[k])}</button>`).join('');
+  $('go').href='https://store.steampowered.com/app/'+Number(g.id);if(!$('dlg').open)$('dlg').showModal();spark();sync(true)}
 const at=e=>{const r=$('spark').getBoundingClientRect();spark(Math.max(0,Math.min(DAYS-1,Math.round((e.clientX-r.left-4)/(r.width-8)*(DAYS-1)))))};
 $('spark').addEventListener('pointermove',at);$('spark').addEventListener('pointerdown',at);$('spark').addEventListener('pointerleave',()=>spark());
 $('x').onclick=()=>$('dlg').close();$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 
 /* controls */
 const pick=e=>{const t=e.target.closest('[data-i]');if(t)show(G[t.dataset.i])};
-$('map').addEventListener('click',e=>{const h=e.target.closest('.h');if(h){S.c=h.dataset.c;draw();return}pick(e)});
+$('map').addEventListener('click',e=>{const h=e.target.closest('.h');if(h){S.c=h.dataset.c;draw();sync(true);return}pick(e)});
 ['list','up','dn','hits'].forEach(i=>$(i).addEventListener('click',pick));
-$('per').onclick=e=>{const p=e.target.dataset.p;if(p&&G.length){S[isNew()?'n':'p']=p;save();compute();draw()}};
-$('mode').onclick=e=>{const m=e.target.dataset.m;if(m&&G.length){S.m=m;save();compute();draw()}};$('col').onchange=e=>{S.col=e.target.value;save();draw()};
-$('view').onclick=e=>{const v=e.target.dataset.v;if(v){S.v=v;draw()}};
-$('cat').onchange=e=>{S.c=e.target.value;draw()};$('pal').onclick=()=>{S.alt=!S.alt;save();draw()};
-$('q').addEventListener('input',()=>{const q=$('q').value.trim().toLowerCase(),r=q?cur.filter(g=>g.name.toLowerCase().includes(q)).slice(0,7):[];$('hits').hidden=!q;$('hits').innerHTML=r.length?r.map(g=>`<button data-i="${g.i}"><span>${esc(g.name)}</span><span class="${vcls(g)}">${val(g)}</span></button>`).join(''):'<p style="padding:10px 12px" class="dim">Not in this view</p>'});
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('hits').querySelector('button')?.click();if(e.key==='Escape')$('hits').hidden=true});
+$('per').onclick=e=>{const p=e.target.dataset.p;if(p&&G.length){S[isNew()?'n':'p']=p;save();compute();draw();sync()}};
+$('mode').onclick=e=>{const m=e.target.dataset.m;if(m&&G.length){S.m=m;save();compute();draw();sync(true)}};$('col').onchange=e=>{S.col=e.target.value;save();draw();sync()};
+$('view').onclick=e=>{const v=e.target.dataset.v;if(v){S.v=v;draw();sync()}};
+$('cat').onchange=e=>{S.c=e.target.value;draw();sync(true)};$('pal').onclick=()=>{S.alt=!S.alt;save();draw()};
+/* tags: how many games in this view have each one */
+const norm=x=>x.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu,'');
+function tagCounts(){const n=new Array(TG.tags.length).fill(0);if(isNew())for(const[k,v]of Object.entries(TG.released[S.n]))n[k]=Object.values(v).reduce((a,b)=>a+b,0);else for(const g of POOL)for(const k of g.t)n[k]++;return n}
+function findTags(q){const n=tagCounts(),k=norm(q);return TG.tags.map((t,i)=>({t,i,n:n[i],x:norm(t)})).filter(o=>o.n&&(!k||o.x.includes(k))).sort((a,b)=>(k?(b.x===k)-(a.x===k)||b.x.startsWith(k)-a.x.startsWith(k):0)||b.n-a.n)}
+function setTag(t){S.t=t;S.c='';$('q').value='';$('hits').hidden=true;$('tdlg').close();$('dlg').close();compute();draw();sync(true);scrollTo(0,0)}
+function hits(){if(!G.length)return;const q=$('q').value.trim(),k=norm(q),tags=findTags(q).slice(0,q?5:6),games=k?POOL.filter(g=>norm(g.name).includes(k)).slice(0,5):[];$('hits').hidden=false;
+  $('hits').innerHTML=(tags.length?`<p class="dim">${q?'Tags':'Popular tags'}</p>`+tags.map(o=>`<button data-t="${o.i}"><span>${esc(o.t)}</span><span class="dim">${o.n.toLocaleString()}</span></button>`).join(''):'')+(games.length?'<p class="dim">Games</p>'+games.map(g=>`<button data-i="${g.i}"><span>${esc(g.name)}</span><span class="${vcls(g)}">${val(g)}</span></button>`).join(''):'')+(q&&!tags.length&&!games.length?'<p class="dim">No match in this view</p>':'')+'<button data-all="1"><span>Browse all tags</span></button>'}
+function allTags(){$('hits').hidden=true;$('tf').value='';$('tsub').textContent=isNew()?'Number of new releases with each tag':'Number of top 1,000 games with each tag';listTags();$('tdlg').showModal();$('tlist').scrollTop=0}
+function listTags(){$('tlist').innerHTML=findTags($('tf').value).map(o=>`<button class="chip${o.t===S.t?' on':''}" data-t="${o.i}">${esc(o.t)}<small>${o.n.toLocaleString()}</small></button>`).join('')||'<p class="dim">No tags match</p>'}
+$('q').addEventListener('input',hits);$('q').addEventListener('focus',hits);$('tf').addEventListener('input',listTags);
+for(const i of['hits','tlist','gtags'])$(i).addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t)setTag(TG.tags[t.dataset.t]);else if(e.target.closest('[data-all]'))allTags()});
+$('alltags').onclick=allTags;$('untag').onclick=()=>setTag('');$('tx').onclick=()=>$('tdlg').close();$('tdlg').addEventListener('click',e=>{if(e.target===$('tdlg'))$('tdlg').close()});
+
+/* links: the address after # holds the whole view, such as #new-90-tag-rogue-like or #top-week-game-730 */
+const slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),SITE=document.querySelector('link[rel=canonical]').href;
+const key=()=>(isNew()?'new-'+S.n:'top-'+S.p+(S.col==='review'?'-review':''))+(S.v==='list'?'-list':'')+(S.c?'-in-'+slug(S.c):'')+(S.t?'-tag-'+slug(S.t):'')+(open&&$('dlg').open?'-game-'+open.id:'');
+function sync(push){const h='#'+key();if(location.hash!==h)push?location.hash=h:location.replace(h)}
+function fromLink(){const m=/^#(top|new)-(day|week|month|all|\d+)(-review)?(-list)?(?:-in-(.+?))?(?:-tag-(.+?))?(?:-game-(\d+))?$/.exec(location.hash);if(!m){S.c=S.t='';S.v='map';return null}
+  S.m=m[1];if(isNew()){if(WIN[m[2]])S.n=m[2]}else{if(PER[m[2]])S.p=m[2];S.col=m[3]?'review':'change'}
+  S.v=m[4]?'list':'map';S.c=m[5]&&[...new Set(G.map(g=>g.cat))].find(c=>slug(c)===m[5])||'';S.t=m[6]&&TG.tags.find(t=>slug(t)===m[6])||'';return m[7]?G.find(g=>g.id===+m[7]):null}
+addEventListener('hashchange',()=>{if(!G.length||location.hash==='#'+key())return;const g=fromLink();$('tdlg').close();if(!g)$('dlg').close();compute();draw();if(g)show(g)});
+$('dlg').addEventListener('close',()=>{if(location.hash.includes('-game-')&&!$('dlg').open)sync()});
+async function share(b){const url=SITE+'#'+key(),say=t=>{b.textContent=t;setTimeout(()=>b.textContent='Copy link',2000)};
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{await navigator.share({title:'Steam player map',url});return}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);say('Copied')}catch(e){$('dlg').close();$('link').textContent=url;$('link').hidden=false}}
+$('share').onclick=e=>share(e.currentTarget);$('share2').onclick=e=>share(e.currentTarget);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('hits').querySelector('[data-t],[data-i]')?.click();if(e.key==='Escape')$('hits').hidden=true});
 document.addEventListener('click',e=>{if(!e.target.closest('.find'))$('hits').hidden=true});
 $('map').addEventListener('pointermove',e=>{const t=e.pointerType==='mouse'&&e.target.closest('.t[data-i]'),tip=$('tip');if(!t){tip.hidden=true;return}const g=G[t.dataset.i];
   tip.innerHTML=`<b>${esc(g.name)}</b><br>${esc(g.cat)}, #${g.r} overall<br>${isNew()?'Released '+dm(local(g.rel)):Math.round(g.n).toLocaleString()+' players, '+(g.ch==null?'not enough earlier data to compare':pct(g.ch))}<br>${score(g)==null?'Too few reviews':score(g)+'% positive, '+fmt(g.rev)+' reviews'}`;tip.hidden=false;
   tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+tip.offsetHeight+24>innerHeight?e.clientY-tip.offsetHeight-12:e.clientY+16)+'px'});
 $('map').addEventListener('pointerleave',()=>$('tip').hidden=true);
 let lw=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w!==lw){lw=w;if(S.v==='map')draw();spark()}});ro.observe(document.body);
-addEventListener('claude:export',e=>{if(G.length)e.detail.setRows(S.v==='list'?'#list':'#map',inCat().map(g=>({Rank:g.r,Game:g.name,Category:g.cat,Released:g.rel,...(isNew()?{}:{Players:Math.round(g.n),Change:pct(g.ch)}),Reviews:g.rev,Positive:score(g)==null?'':score(g)+'%',Steam:'https://store.steampowered.com/app/'+g.id})))});
+addEventListener('claude:export',e=>{if(G.length)e.detail.setRows(S.v==='list'?'#list':'#map',inCat().map(g=>({Rank:g.r,Game:g.name,Category:g.cat,Released:g.rel,...(isNew()?{}:{Players:Math.round(g.n),Change:pct(g.ch)}),Tags:g.t.map(k=>TG.tags[k]).join(', '),Reviews:g.rev,Positive:score(g)==null?'':score(g)+'%',Steam:'https://store.steampowered.com/app/'+g.id})))});
 
 async function boot(old){if(old&&old.p)Object.assign(S,old);
   try{let n=0;const load=async f=>{const r=await fetch('data/'+f);if(!r.ok)throw Error(f+' '+r.status);const rd=r.body.getReader(),parts=[];for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;const l=$('load');if(l)l.textContent=`Loading games… ${Math.round(n/1024)} KB`}return JSON.parse(await new Blob(parts).text())};
-    const[rows,news,meta]=await Promise.all(['games.json','new.json','meta.json'].map(load));META=meta;DAYS=meta.days;START=local(meta.first);periods();if(!PER[S.p])S.p='week';if(!WIN[S.n])S.n='30';
+    const[rows,news,meta,tg]=await Promise.all(['games.json','new.json','meta.json','tags.json'].map(load));TG=tg;META=meta;DAYS=meta.days;START=local(meta.first);periods();if(!PER[S.p])S.p='week';if(!WIN[S.n])S.n='30';
     await Promise.race([document.fonts.load('600 20px "Barlow Semi Condensed"').catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
     const mk=([id,name,cat,rel,free,pos,rev,d])=>({id,name,cat,rel,free,pos,rev,d});TOPS=rows.map(mk);const by=new Map(TOPS.map(g=>[g.id,g]));
-    NEWS=news.map(a=>{const g=mk(a);g.d=by.get(g.id)?.d;return g});G=[...TOPS,...NEWS];G.forEach((g,i)=>g.i=i);
+    NEWS=news.map(a=>{const g=mk(a);g.d=by.get(g.id)?.d;return g});G=[...TOPS,...NEWS];G.forEach((g,i)=>{g.i=i;g.t=TG.games[g.id]||[]});
     $('cover').textContent=`Player data runs from ${dm(START)} to ${dm(addDay(START,DAYS-1))} and covers games that are popular now, so ones that faded earlier are missing. Some games were only tracked from mid-December. New releases run to ${dm(local(META.newEnd))}, and the newest have had little time to collect reviews.`;
     $('cat').insertAdjacentHTML('beforeend',[...new Set(G.map(g=>g.cat))].sort().map(c=>`<option>${esc(c)}</option>`).join(''));
     for(const g of G){if(g.i>=TOPS.length&&by.has(g.id))continue;const k=g.name.split(/: | - | – /)[0];series.set(k,(series.get(k)||0)+1)}
-    compute();draw()}catch(e){console.error(e);$('load').textContent='The game data didn’t load. Reload the page to try again.'}}
+    const g=location.hash?fromLink():null;compute();draw();if(g)show(g)}catch(e){console.error(e);$('load').textContent='The game data didn’t load. Reload the page to try again.'}}
 window.claude?.hot?.snapshot(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 }

@@ -24,7 +24,22 @@ The site then updates itself every day at about 11:23 UTC.
 | How tags map to categories | `scripts/categories.py` |
 | Tile sizing or the one-quarter cap | `weight` and `CAP` in `site/index.html` |
 | New-release windows, review minimum, explicit-game filter | top of `scripts/update.py` |
+| Searchable tags, spellings and what counts as a mention | `scripts/tags.py`, `scripts/text_tags.json` |
+| The link preview image (1200 x 630) | `site/preview.png` |
 | The classifier for games with no tags | `scripts/train_model.py` |
+
+## Links
+
+Everything after `#` describes a view, so any view can be shared:
+
+| Link | Shows |
+|---|---|
+| `#top-week-tag-rogue-like` | Most played, last week, tagged Rogue-like |
+| `#new-90-in-horror` | Horror games released in the last 90 days |
+| `#top-month-review-list` | Top 1,000 for the month as a list, by review score |
+| `#top-week-game-730` | One game's details, by Steam app id |
+
+If you rename the repo or add your own domain, update the `canonical` and `og:` addresses at the top of `site/index.html`.
 
 ## Data
 
