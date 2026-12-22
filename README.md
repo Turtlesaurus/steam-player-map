@@ -25,6 +25,7 @@ The site then updates itself every day at about 11:23 UTC.
 | Tile sizing or the one-quarter cap | `weight` and `CAP` in `site/index.html` |
 | New-release windows, review minimum, explicit-game filter | top of `scripts/update.py` |
 | Searchable tags, spellings and what counts as a mention | `scripts/tags.py`, `scripts/text_tags.json` |
+| What Trends measures, tag groups and tags it leaves out | `scripts/trends.py` |
 | The link preview image (1200 x 630) | `site/preview.png` |
 | How Steam is asked for tags and reviews | `scripts/steam.py` |
 | The classifier for games with too few tags | `scripts/train_model.py` |
@@ -38,6 +39,9 @@ Everything after `#` describes a view, so any view can be shared:
 | `#top-week-tag-roguelike` | Most played, last week, tagged Roguelike |
 | `#new-90-in-horror` | Horror games released in the last 90 days |
 | `#top-month-review-list` | Top 1,000 for the month as a list, by review score |
+| `#trends-theme` | Demand and supply for theme tags |
+| `#trends-genre-table-open` | Possible openings, as a table |
+| `#trends-genre-about-roguelike` | One tag's demand, supply and reception |
 | `#top-week-game-730` | One game's details, by Steam app id |
 
 If you rename the repo or add your own domain, update the `canonical` and `og:` addresses at the top of `site/index.html`.
