@@ -4,11 +4,11 @@
 <title>Steam player map</title>
 <meta name="claude:search" content="A Finviz-style heat map (treemap) of the 1,000 most-played Steam games, grouped into categories. Tile size follows player count. A second view maps new releases by how many games came out in each category. Color by player change or review score, switch periods, zoom in, search games and tags, or read it as a list. A Trends view charts demand, supply and reception by tag for game makers. Dark, dense, red and green tiles.">
 <link rel="canonical" href="https://turtlesaurus.github.io/steam-player-map/">
-<meta name="description" content="See what Steam is playing at a glance: the 1,000 most-played games and the newest releases, mapped by category, tag, player change and review score.">
+<meta name="description" content="See what Steam is playing at a glance: the 1,000 most-played games and the newest releases, mapped by category, tag, player change and review score. Plus demand, supply and reception by tag for game makers.">
 <meta property="og:type" content="website"><meta property="og:title" content="Steam player map"><meta property="og:url" content="https://turtlesaurus.github.io/steam-player-map/">
 <meta property="og:description" content="The 1,000 most-played Steam games and the newest releases, updated daily as a heat map. Search any tag."><meta property="og:image" content="https://turtlesaurus.github.io/steam-player-map/preview.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#13161b;--panel:#1e232b;--line:#343b47;--ink:#f3f5f8;--dim:#aab3c0;--up:#5fd38a;--down:#ff8585}
 :root.alt{--up:#7db8ff;--down:#ffab66}
@@ -81,21 +81,38 @@ td button{all:unset;cursor:pointer;font-weight:600}td button:focus-visible{outli
 h2{font-size:22px;line-height:1.15;font-weight:700}.moves p{font-size:14px;margin:2px 0 8px}
 .moves button{display:grid;grid-template-columns:minmax(0,1fr) auto 68px;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid #272d37;border-radius:0;background:none;text-align:left;padding:0}
 .moves button:hover{background:var(--panel)}.moves span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.moves b{text-align:right}
-footer{background:var(--panel);padding:22px 16px 30px;font-size:15px;color:#cdd4de}footer p{margin:8px 0 0;break-inside:avoid}@media(min-width:900px){footer div{columns:2;column-gap:40px}}
+footer{background:var(--panel);padding:28px 16px 14px;color:#cdd4de}footer h2{color:var(--ink);margin-bottom:16px}footer section{break-inside:avoid;padding-bottom:20px}footer h3{margin:0 0 4px;font-size:17px;line-height:1.25;font-weight:700;color:var(--ink)}footer p{margin:0 0 8px;max-width:72ch;font-size:15px;line-height:1.5;font-weight:400}footer p:last-child{margin-bottom:0}footer b{font-weight:700;color:var(--ink)}@media(min-width:760px){footer div{columns:2;column-gap:40px}}@media(min-width:1180px){footer div{columns:3}}
 </style>
 <section class="moves"><div><h2 id="t1"></h2><p class="dim" id="s1"></p><div id="up"></div></div><div><h2 id="t2"></h2><p class="dim" id="s2"></p><div id="dn"></div></div>
 <div class="tr" hidden><h2 id="t3"></h2><p class="dim" id="s3"></p><div id="l3"></div></div><div class="tr" hidden><h2 id="t4"></h2><p class="dim" id="s4"></p><div id="l4"></div></div></section>
 <section class="mixband" id="mixband" hidden><div class="mh"><div><h2>Mixes that beat their parts</h2><p class="dim" id="s5"></p></div><button id="mixnew">Try your own mix</button></div><div class="mg" id="l5"></div></section>
 <footer>
-  <h2>How to read this</h2><div>
-  <p><b>Most played.</b> Tile size follows player count on a logarithmic scale, and no game takes more than a quarter of its category. Compare sizes loosely and read the numbers for exact values. Players means the highest number seen online at once each day, averaged over the period. Smaller games may be checked only once a day, so their one-day changes are jumpy. Week and month are steadier. A dash means there isn’t enough earlier data to compare.</p>
-  <p><b>New releases.</b> Each category’s area follows how many games came out in it. Tiles are the games with 10 or more reviews, sized by review count, up to the 1,000 most-reviewed. Search a tag or open a category to see the others. The striped tile stands for all the rest.</p>
-  <p><b>Review score</b> is the share of Steam reviews that are positive, over the game’s whole life. Most games score well, so slate marks a typical 75%, green is 95% or higher and red is 50% or lower. Gray means fewer than 10 reviews.</p>
-  <p><b>Categories</b> are one per game. They’re picked from each game’s Steam tags, and tags are checked again every day. The few games with hardly any tags are sorted by their store description, so some will be wrong. Explicit games are left out where the tags or text say so.</p>
-  <p><b>Tags</b> let one game appear in many searches. They come from Steam. A game with none yet gets its store genres, plus any tag its description names, until real ones appear.</p>
-  <p><b>Trends</b> covers games first released in the past year. <b>Demand</b> is the share that reached 100 or more reviews, very roughly 3,500 sales, counting only games out for 30 days or more. For a mix of tags, the page also gives the range the true rate probably falls in. A mix is only listed as better when even the low end of its range beats each tag alone. <b>Supply</b> compares a tag’s share of all releases in the last 90 days with the 90 before, so a busy season doesn’t look like growth. A tag Steam has only just added can still look like it’s surging. <b>Reception</b> is the middle review score. Tags that fans mostly add after a game succeeds are left out. These numbers show what has happened, not what will work for one game: budget, quality and marketing matter more than a tag.</p>
-  <p id="cover"></p>
-  <p>Player counts: <a href="https://thegamecensus.com/data">The Game Census</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, averaged and regrouped here. Tags and current reviews: Steam. Release dates: <a href="https://github.com/leinstay/steamdb">Game Gauntlets catalogue</a>. Not affiliated with Valve or Steam.</p></div>
+  <h2>How to read this</h2>
+  <div>
+    <section><h3>Most played</h3>
+      <p>Tile size follows player count on a logarithmic scale, so compare sizes loosely and read the numbers for exact values. A game takes up no more than about a quarter of its category, unless the category has only a few games.</p>
+      <p>Players means the highest number seen online at once each day, averaged over the period. Smaller games may be checked only once a day, so their one-day changes are jumpy. A dash means there isn’t enough earlier data to compare.</p></section>
+    <section><h3>New releases</h3>
+      <p>The bigger a category, the more games came out in it. Each tile is a game with 10 or more reviews, sized by review count, with up to 1,000 shown at a time. Search a tag or open a category to see more. The striped area stands for the rest.</p></section>
+    <section><h3>Review scores</h3>
+      <p>A score is the share of a game’s Steam reviews that are positive. Most games score well, so the middle of the color scale is 75%. Gray means fewer than 10 reviews. In Trends, the middle of the scale is the middle score of all new games.</p></section>
+    <section><h3>Categories and tags</h3>
+      <p>Each game has one category, picked mostly from its Steam tags, so some will look wrong. Tags let the same game show up in many searches. They’re refreshed from Steam every day. A game with no tags yet gets its store genres and any tag its description mentions.</p>
+      <p>Games that Steam marks as adults-only are left out, and so are new games with explicit descriptions.</p></section>
+    <section><h3>Trends</h3>
+      <p>Covers games first released in the past year. Games that were already in early access before then aren’t counted.</p>
+      <p><b>Demand</b> is the share of games that reached 100 or more reviews, very roughly 3,500 sales. Only games out for at least 30 days count.</p>
+      <p><b>Supply</b> compares a tag’s share of all releases in the last 90 days with the 90 before, so a busy season doesn’t look like growth. A tag that Steam only just added can still look like it’s surging.</p>
+      <p><b>Reception</b> is the middle review score of games with 10 or more reviews.</p>
+      <p>Tags with fewer than 100 new games are left off the chart. So are broad tags like Indie, and ones that fans mostly add after a game succeeds.</p></section>
+    <section><h3>Mixes of tags</h3>
+      <p>Each mix shows the range its true rate probably falls in. It’s only listed as better when even the low end of that range beats each tag alone. With so many pairs to check, a few will still be luck.</p>
+      <p>Trends and mixes show what has happened, not what will work for one game. Budget, quality and marketing matter more than a tag.</p></section>
+    <section><h3>Where the data comes from</h3>
+      <p id="cover"></p>
+      <p>Player counts are from <a href="https://thegamecensus.com/data">The Game Census</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), averaged and regrouped here. Tags, reviews and release dates are from Steam. The list of games and their descriptions are from the <a href="https://github.com/leinstay/steamdb">Game Gauntlets catalogue</a>.</p>
+      <p>Not affiliated with Valve or Steam.</p></section>
+  </div>
 </footer>
 
 <style>
@@ -134,13 +151,15 @@ const CAP=.25,TOP=1000,MINREV=10,GAP=1,HEAD=17,REST=.2,FONT='"Barlow Semi Conden
 let G=[],TOPS=[],NEWS=[],META,DAYS=0,START,PER={},WIN={},TG,POOL=[],TR=null,TL=[],S={m:'top',p:'week',n:'30',g:'genre',s:'odds',c:'',t:'',v:'map',col:'change',alt:false},cur=[],shown=[];
 try{const o=JSON.parse(localStorage.getItem('spm')||'{}');for(const k of['m','p','n','g','col','alt'])if(k in o)S[k]=o[k]}catch(e){}
 const addDay=(d,i)=>{const t=new Date(d);t.setDate(t.getDate()+i);return t},dm=t=>t.toLocaleDateString('en-US',{month:'short',day:'numeric'}),local=s=>new Date(s+'T12:00');
-const span=(a,b)=>dm(a)+(a.getMonth()===b.getMonth()?'–'+b.getDate():' – '+dm(b));
+/* a day with its year added whenever that isn't the year of the newest data */
+const dy=t=>dm(t)+(t.getFullYear()===local(META.last).getFullYear()?'':', '+t.getFullYear());
+const span=(a,b)=>dy(a)+(a.getMonth()===b.getMonth()?'–'+b.getDate():' – '+dm(b));
 /* periods: size window a, comparison window b (day indexes, end exclusive), full-color change in % */
 function periods(){const N=DAYS,d=i=>dm(addDay(START,i)),y=addDay(START,N-1).getFullYear(),year=N>=395,first=START.toLocaleDateString('en-US',{month:'short'});
   PER={day:{l:'Day',a:[N-1,N],b:[N-2,N-1],max:30,vs:`${d(N-1)} compared with ${d(N-2)}`,sub:`${d(N-1)}, ${y}`},
   week:{l:'Week',a:[N-7,N],b:[N-14,N-7],max:25,vs:`${span(addDay(START,N-7),addDay(START,N-1))} compared with the week before`,sub:`${span(addDay(START,N-7),addDay(START,N-1))}, ${y}`},
   month:{l:'Month',a:[N-30,N],b:[N-60,N-30],max:40,vs:'Last 30 days compared with the 30 before',sub:`30 days to ${d(N-1)}, ${y}`},
-  all:{l:year?'Year':'Since '+first,a:[N-30,N],b:year?[N-395,N-365]:[0,30],max:60,vs:year?'Last 30 days compared with a year earlier':`Last 30 days compared with ${d(0)} – ${d(29)}`,sub:`30 days to ${d(N-1)}, ${y}`}};
+  all:{l:year?'Year':'Since '+first,a:[N-30,N],b:year?[N-395,N-365]:[0,30],max:60,vs:year?'Last 30 days compared with a year earlier':`Last 30 days compared with ${dm(START)} – ${dy(addDay(START,29))}`,sub:`30 days to ${d(N-1)}, ${y}`}};
   WIN=Object.fromEntries(Object.entries(META.windows).map(([k,w])=>[k,{l:k==='365'?'Past year':k+' days',start:w.start,counts:w.counts,total:Object.values(w.counts).reduce((a,b)=>a+b,0)}]))}
 const isNew=()=>S.m==='new',isTr=()=>S.m==='trends',rev=()=>isNew()||S.col==='review';
 const save=()=>{try{localStorage.setItem('spm',JSON.stringify({m:S.m,p:S.p,n:S.n,g:S.g,col:S.col,alt:S.alt}))}catch(e){}};
@@ -213,7 +232,7 @@ function drawMap(){const el=$('map'),w=el.clientWidth,phone=w<620;
   if(!cats.length)out=`<p id="load" class="dim">No games here are tagged ${esc(S.t)}. Try another period or view.</p>`;
   el.innerHTML=out}
 const inCat=()=>S.c?cur.filter(g=>g.cat===S.c):cur;
-function drawList(){shown=inCat();const R=rev();$('list').innerHTML=`<table><thead><tr><th>#</th><th>Game</th><th>${isNew()?'Reviews':'Players'}</th><th>${R?'Positive':'Change'}</th></tr></thead><tbody>`+shown.map(g=>`<tr data-i="${g.i}"><td>${g.r}</td><td><button>${esc(g.name)}</button><small>${esc(g.cat)}${isNew()?', '+dm(local(g.rel)):''}</small></td><td>${Math.round(g.n).toLocaleString()}</td><td class="${vcls(g)}">${val(g)}</td></tr>`).join('')+'</tbody></table>'}
+function drawList(){shown=inCat();const R=rev();$('list').innerHTML=`<table><thead><tr><th>#</th><th>Game</th><th>${isNew()?'Reviews':'Players'}</th><th>${R?'Positive':'Change'}</th></tr></thead><tbody>`+shown.map(g=>`<tr data-i="${g.i}"><td>${g.r}</td><td><button>${esc(g.name)}</button><small>${esc(g.cat)}${isNew()?', '+dy(local(g.rel)):''}</small></td><td>${Math.round(g.n).toLocaleString()}</td><td class="${vcls(g)}">${val(g)}</td></tr>`).join('')+'</tbody></table>'}
 function drawMoves(){const row=g=>`<button data-i="${g.i}"><span>${esc(g.name)}</span><span class="dim">${fmt(g.n)}</span><b class="${vcls(g)}">${val(g)}</b></button>`,put=(i,t,s,l)=>{$('t'+i).textContent=t;$('s'+i).textContent=s;$(i===1?'up':'dn').innerHTML=l.slice(0,6).map(row).join('')||'<p class="dim">None in this view</p>'};const L=inCat();
   if(isNew()){const m=S.c||S.t?20:100;put(1,'Most reviewed','Review count and share positive',L);put(2,'Best reviewed',`Games with ${m} or more reviews`,L.filter(g=>g.rev>=m).sort((a,b)=>b.pos-a.pos||b.rev-a.rev))}
   else if(rev()){const p=L.filter(g=>g.n>=(S.c||S.t?1000:5000)&&score(g)!=null).sort((a,b)=>b.pos-a.pos||b.rev-a.rev),t=`Games averaging ${S.c||S.t?'1,000':'5,000'} or more players`;put(1,'Best reviewed',t,p);put(2,'Worst reviewed',t,[...p].reverse())}
@@ -290,7 +309,7 @@ function lifts(ids,base){const old=ago(),n=new Map,h=new Map,out=[];for(const g 
 function verdict(o,parts){if(o.settled<15)return`Only ${o.settled} of these ${o.settled===1?'has':'have'} been out for ${TR.settle} days, too few to judge.`;const[lo,hi]=range(o.hits,o.settled),best=parts.reduce((a,b)=>b.odds>a.odds?b:a),worst=parts.reduce((a,b)=>b.odds<a.odds?b:a),near=`The true rate is probably between ${p1(lo)} and ${p1(hi)}.`;
   return(lo>best.odds?`Clearly better than any of these tags alone.`:hi<worst.odds?`Clearly worse than any of these tags alone.`:hi<best.odds?`Clearly worse than ${best.t} alone.`:lo>worst.odds?`Better than ${worst.t} alone, but not clearly better than ${best.t}.`:`Too close to the single tags to call a difference.`)+' '+near}
 let topic=null;
-async function about(ids){if(!await needTrends())return;const parts=ids.map(i=>TL.find(o=>o.i===i));$('hits').hidden=true;$('q').value='';if(parts.includes(undefined)){$('dlg').close();$('sub').textContent=`Too few new games are tagged ${TG.tags[ids[parts.indexOf(undefined)]]} to show a trend.`;return}
+async function about(ids){if(!await needTrends())return;const parts=ids.map(i=>TL.find(o=>o.i===i));$('hits').hidden=true;$('q').value='';if(parts.includes(undefined)){$('dlg').close();const no=ids[parts.indexOf(undefined)],many=Object.values(TG.released['365'][no]||{}).reduce((a,b)=>a+b,0)>=60;$('sub').textContent=many?`Trends leaves out ${TG.tags[no]}: it’s too broad, or mostly added after a game succeeds.`:`Too few new games are tagged ${TG.tags[no]} to show a trend.`;return}
   const me=topic={ids,parts};$('tip').hidden=true;$('dlg').close();$('tdlg').close();$('mq').value='';$('mhits').innerHTML='';if(ids.length)$('mq').blur();$('ph').textContent=ids.length?parts.map(o=>o.t).join(' + '):'Mix tags';
   $('mchips').innerHTML=parts.map(o=>`<button class="chip on" data-drop="${o.i}" aria-label="Remove ${esc(o.t)}">${esc(o.t)} ×</button>`).join('');$('mchips').hidden=ids.length<2;$('mq').hidden=ids.length>2;$('mq').placeholder=ids.length?'Add a tag to mix in':'Start with a tag, such as Cozy';
   $('pnew').hidden=$('ptop').hidden=ids.length!==1;$('share3').hidden=!ids.length;$('psub').textContent=ids.length?'':'Pick two or three tags to see how games with all of them did.';
@@ -320,7 +339,7 @@ let open=null;
 function ticks(){const o=[];for(let i=0;i<DAYS-6;i++){const t=addDay(START,i);if(i===0||t.getDate()===1)o.push([i,t.toLocaleDateString('en-US',{month:'short'})])}if(o.length>1&&o[1][0]<16)o.shift();const k=Math.ceil(o.length/6);return o.filter((_,i)=>i%k===0)}
 function spark(hover){const g=open;if(!g||!g.d)return;const el=$('spark'),w=el.clientWidth,h=150,d=g.d,mx=Math.max(...d.filter(v=>v!=null),1),X=i=>4+i*(w-8)/(DAYS-1),Y=v=>h-22-v/mx*(h-44);
   let path='',pen=false;d.forEach((v,i)=>{if(v==null){pen=false;return}path+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=true});
-  const day=i=>dm(addDay(START,i)),pk=d.indexOf(mx);
+  const day=i=>dy(addDay(START,i)),pk=d.indexOf(mx);
   el.innerHTML=`<line x1="0" x2="${w}" y1="${h-22}" y2="${h-22}" stroke="#46505f"/><path d="${path}" fill="none" stroke="#e9edf3" stroke-width="2" stroke-linejoin="round"/>`+ticks().map(([i,m])=>`<text x="${X(i)}" y="${h-6}" fill="#aab3c0" font-size="13">${m}</text>`).join('')+(hover!=null&&d[hover]!=null?`<line x1="${X(hover)}" x2="${X(hover)}" y1="8" y2="${h-22}" stroke="#aab3c0"/><circle cx="${X(hover)}" cy="${Y(d[hover])}" r="5" fill="#fff"/>`:'');
   $('read').textContent=hover!=null?(d[hover]==null?day(hover)+': no reading':day(hover)+': '+d[hover].toLocaleString()+' players'):'Highest since '+day(0)+': '+mx.toLocaleString()+' on '+day(pk)}
 function show(g){open=g;$('tip').hidden=true;$('hits').hidden=true;$('dn1').textContent=g.name;
@@ -387,7 +406,7 @@ $('share').onclick=e=>share(e.currentTarget);$('share2').onclick=e=>share(e.curr
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('hits').querySelector('[data-t],[data-i],[data-g]')?.click()}if(e.key==='Escape')$('hits').hidden=true});
 document.addEventListener('click',e=>{if(!e.target.closest('.find'))$('hits').hidden=true});
 $('map').addEventListener('pointermove',e=>{const t=e.pointerType==='mouse'&&e.target.closest('.t[data-i]'),tip=$('tip');if(!t){tip.hidden=true;return}const g=G[t.dataset.i];
-  tip.innerHTML=`<b>${esc(g.name)}</b><br>${esc(g.cat)}, #${g.r} overall<br>${isNew()?'Released '+dm(local(g.rel)):Math.round(g.n).toLocaleString()+' players, '+(g.ch==null?'not enough earlier data to compare':pct(g.ch))}<br>${score(g)==null?'Too few reviews':score(g)+'% positive, '+fmt(g.rev)+' reviews'}`;tip.hidden=false;
+  tip.innerHTML=`<b>${esc(g.name)}</b><br>${esc(g.cat)}, #${g.r} overall<br>${isNew()?'Released '+dy(local(g.rel)):Math.round(g.n).toLocaleString()+' players, '+(g.ch==null?'not enough earlier data to compare':pct(g.ch))}<br>${score(g)==null?'Too few reviews':score(g)+'% positive, '+fmt(g.rev)+' reviews'}`;tip.hidden=false;
   tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+tip.offsetHeight+24>innerHeight?e.clientY-tip.offsetHeight-12:e.clientY+16)+'px'});
 $('map').addEventListener('pointerleave',()=>$('tip').hidden=true);
 let lw=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w!==lw){lw=w;if(S.v==='map'||isTr())draw();spark()}});ro.observe(document.body);
@@ -397,7 +416,8 @@ async function boot(old){if(old&&old.p)Object.assign(S,old);
   try{const[rows,meta,tg]=await Promise.all(['games.json','meta.json','tags.json'].map(load));TG=tg;META=meta;DAYS=meta.days;START=local(meta.first);periods();if(!PER[S.p])S.p='week';if(!WIN[S.n])S.n='30';
     await Promise.race([document.fonts.load('600 20px "Barlow Semi Condensed"').catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
     TOPS=rows.map(([id,name,cat,rel,free,pos,rev,d],i)=>({i,id,name,cat,rel,free,pos,rev,d,t:TG.games[id]||[]}));G=TOPS;countSeries(TOPS);listCats();
-    $('cover').textContent=`Player data runs from ${dm(START)} to ${dm(addDay(START,DAYS-1))} and covers games that are popular now, so ones that faded earlier are missing. Some games were only tracked from mid-December. New releases run to ${dm(local(META.newEnd))}, and the newest have had little time to collect reviews.`;
+    const full=t=>t.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}),late=TOPS.filter(g=>g.d.findIndex(v=>v!=null)>DAYS-60&&g.rel<META.first).length;
+    $('cover').textContent=`The site updates once a day. Player counts run from ${full(START)} to ${full(addDay(START,DAYS-1))}, and new releases to ${full(local(META.newEnd))}. Player counts cover games that are popular now, so ones that faded earlier are missing.`+(late>20?` ${late} of these games have been tracked for less than two months, so some comparisons aren’t possible yet.`:'');
     if((wantsNew()||(isNew()&&!/^#top-/.test(location.hash)))&&!await needNew()){S.m='top';history.replaceState(null,'',location.pathname+location.search)}
     if((/^#trends-/.test(location.hash)||(isTr()&&!/^#(top|new)-/.test(location.hash)))&&!await needTrends())S.m='top';
     const g=location.hash?fromLink():null;compute();draw();if(g?.about?.length)about(g.about);else if(g&&g.about==null)show(g)}catch(e){console.error(e);$('load').textContent='The game data didn’t load. Reload the page to try again.'}}

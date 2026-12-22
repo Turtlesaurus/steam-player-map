@@ -26,7 +26,7 @@ The site then updates itself every day at about 11:23 UTC.
 | New-release windows, review minimum, explicit-game filter | top of `scripts/update.py` |
 | Searchable tags, spellings and what counts as a mention | `scripts/tags.py`, `scripts/text_tags.json` |
 | What Trends measures, tag groups and tags it leaves out | `scripts/trends.py` |
-| The link preview image (1200 x 630) | `site/preview.png` |
+| The link preview image (1200 x 630, no dates so it doesn't go stale) | `site/preview.png` |
 | How Steam is asked for tags and reviews | `scripts/steam.py` |
 | The classifier for games with too few tags | `scripts/train_model.py` |
 
@@ -49,9 +49,9 @@ If you rename the repo or add your own domain, update the `canonical` and `og:` 
 
 ## Data
 
-- **Tags and reviews:** Steam's public store API, asked again every day for everything released in the past year plus the 2,000 most-played games. New games' tags fill in as players and developers add them. If Steam is down, the last answers are reused.
+- **Tags, reviews and release dates:** Steam's public store API, asked again every day for everything released in the past year plus the 2,000 most-played games. New games' tags fill in as players and developers add them. If Steam is down, the last answers are reused.
 - **Player counts:** [The Game Census](https://thegamecensus.com/data), CC BY 4.0. Credit is required and is in the page footer.
-- **Release dates and descriptions, plus tags for older games:** [Game Gauntlets catalogue](https://github.com/leinstay/steamdb), published under GPL-3.0. Read its terms before charging for this site.
+- **The list of games and their descriptions:** [Game Gauntlets catalogue](https://github.com/leinstay/steamdb), published under GPL-3.0. Read its terms before charging for this site.
 - `history/` keeps every day of player counts, so games that drop off the list keep their past. The year view turns on by itself after 395 days of data.
 
 Not affiliated with Valve or Steam.
