@@ -97,7 +97,8 @@ def main():
             g["tags"] = s["tags"]
 
     def explicit(i, tags):
-        return bool(set(tags or []) & EXPLICIT_TAGS) or store.get(i, {}).get("adult", False)
+        # Steam's own adults-only flag; players add tags like NSFW to ordinary games as a joke
+        return store[i]["adult"] if i in store else bool(set(tags or []) & EXPLICIT_TAGS)
 
     def reviews(app, g):
         """(positive %, total): Steam's answer, else whichever other source has seen more reviews."""
