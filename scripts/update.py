@@ -142,6 +142,8 @@ def main():
         r, (pos, rev) = index[i], reviews(i, meta.get(i))
         rows.append([int(i), clean((meta.get(i) or r)["name"]), category(i, meta.get(i)), r["release_date"], int(r.get("is_free") == "true"),
                      pos, rev, [hist[i].get(d) for d in days]])
+    if any(len(r[7]) != n for r in rows) or days[0] != first:
+        raise SystemExit("Player history doesn't line up with its dates, keeping the old data")
     if len(rows) < TOP:
         raise SystemExit(f"Only {len(rows)} games, keeping the old data")
 
@@ -158,9 +160,9 @@ def main():
         i = str(g["steam_appid"])
         c, (pos, rev), tagged[i] = category(i, g), reviews(i, g), tags_for(g)
         # trends count a game from the day players could first buy it, and skip early-access games from before this year
-        first = min(filter(None, [g["release_date"], g.get("early_access_date"), store.get(i, {}).get("first")]))
-        if first >= start[max(NEW_WINDOWS)]:
-            released.append((i, first, pos, rev))
+        seen = min(filter(None, [g["release_date"], g.get("early_access_date"), store.get(i, {}).get("first")]))
+        if seen >= start[max(NEW_WINDOWS)]:
+            released.append((i, seen, pos, rev))
         for w in NEW_WINDOWS:
             if g["release_date"] >= start[w]:
                 counts[w][c] += 1
@@ -190,7 +192,7 @@ def main():
     tr["tags"] = {at[t]: v for t, v in tr["tags"].items()}
     with open(os.path.join(OUT, "trends.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(tr, f, ensure_ascii=False, separators=(",", ":"))
-    json.dump({"first": first, "last": last, "days": n, "newEnd": end,
+    json.dump({"first": days[0], "last": days[-1], "days": n, "newEnd": end,
                "windows": {str(w): {"start": start[w], "counts": dict(counts[w].most_common())} for w in NEW_WINDOWS}},
               open(os.path.join(OUT, "meta.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"most played: {len(rows)} games, {first} to {last}. new: {len(new)} with {MIN_REVIEWS}+ reviews,",
