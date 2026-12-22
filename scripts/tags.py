@@ -1,19 +1,13 @@
 """List every searchable tag a game has.
 
-Games with player tags on Steam use those. Others (mostly new releases) get their store genres, plus any
+Games with tags on Steam use those. The few without any yet get their store genres, plus any
 tag in text_tags.json that their name or description mentions. That list holds only tags where a mention
 matched the real tag at least 70% of the time across 42,000 tagged games.
 """
 import json, os, re
 
-from categories import HERE, STORE_GENRES, plain
+from categories import HERE, SAME, STORE_GENRES, plain
 
-# the catalogue mixes spellings from different stores
-SAME = {"Role-playing": "RPG", "Role-playing (RPG)": "RPG", "Turn-based": "Turn-Based", "Real-time": "Real-Time",
-    "Point-and-click": "Point & Click", "Roguelike": "Rogue-like", "Shoot 'em Up": "Shoot 'Em Up", "Off-road": "Offroad",
-    "Detective-mystery": "Detective", "Managerial": "Management", "FPP": "First-Person", "TPP": "Third Person",
-    "Soccer": "Football (Soccer)", "Educational": "Education", "Economic": "Economy", "Party": "Party Game",
-    "Free To Play": "Free to Play", "Virtual life": "Life Sim", "Farming": "Farming Sim", "Simulator": "Simulation", "Sport": "Sports"}
 SKIP = {"Experience", "Gaming", "Foreign", "Football", "Masterpiece", "Modern", "Sequel"}
 ENOUGH = 5  # with this many player tags, trust them alone
 

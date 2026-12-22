@@ -7,6 +7,7 @@ import argparse, collections, csv, datetime as dt, glob, gzip, io, json, os, re,
 
 from categories import category, plain
 from tags import tags_for
+import steam
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT, HIST = os.path.join(ROOT, "site", "data"), os.path.join(ROOT, "history")
@@ -73,6 +74,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--census")
     ap.add_argument("--catalogue")
+    ap.add_argument("--no-steam", action="store_true", help="use cache/steam.json as it is")
     a = ap.parse_args()
     today = dt.datetime.now(dt.timezone.utc).date().isoformat()
     os.makedirs(OUT, exist_ok=True)
@@ -84,8 +86,24 @@ def main():
     del raw
     print(f"catalogue: {len(cat):,} games")
 
+    # Steam's own current tags and reviews: everything released in the past year, plus the most played
+    end = max(g["release_date"] for g in cat if g.get("release_precision") == "day" and (g.get("release_date") or "9") < today)
+    start = {w: (dt.date.fromisoformat(end) - dt.timedelta(w - 1)).isoformat() for w in NEW_WINDOWS}
+    rel = [g for g in cat if g.get("release_precision") == "day" and start[max(NEW_WINDOWS)] <= (g.get("release_date") or "9") <= end]
+    store = steam.fetch([g["steam_appid"] for g in rel] + [r["app_id"] for r in ccu], a.no_steam)
+    for g in cat:
+        s = store.get(str(g["steam_appid"]))
+        if s and s["tags"]:
+            g["tags"] = s["tags"]
+
+    def explicit(i, tags):
+        return bool(set(tags or []) & EXPLICIT_TAGS) or store.get(i, {}).get("adult", False)
+
     def reviews(app, g):
-        """(positive %, total) from whichever source has seen more reviews."""
+        """(positive %, total): Steam's answer, else whichever other source has seen more reviews."""
+        s = store.get(app)
+        if s and s["rev"]:
+            return s["pos"], s["rev"]
         r, best = index.get(app), (None, 0)
         if r:
             p, n = int(r["total_positive"] or 0), int(r["total_negative"] or 0)
@@ -99,7 +117,7 @@ def main():
     hist = merge_history(ccu, today)
     meta = {str(g["steam_appid"]): g for g in cat}
     live = {r["app_id"] for r in ccu} & set(index)
-    live -= {i for i in live if set((meta.get(i) or {}).get("tags") or []) & EXPLICIT_TAGS}
+    live -= {i for i in live if explicit(i, (meta.get(i) or {}).get("tags"))}
     last = max(d for i in live for d in hist[i])
     first = max(min(d for i in live for d in hist[i]), (dt.date.fromisoformat(last) - dt.timedelta(KEEP_DAYS - 1)).isoformat())
     n = (dt.date.fromisoformat(last) - dt.date.fromisoformat(first)).days + 1
@@ -121,12 +139,13 @@ def main():
         raise SystemExit(f"Only {len(rows)} games, keeping the old data")
 
     # --- new releases ------------------------------------------------------
-    rel = [g for g in cat if g.get("release_precision") == "day" and (g.get("release_date") or "9") < today]
-    end = max(g["release_date"] for g in rel)
-    start = {w: (dt.date.fromisoformat(end) - dt.timedelta(w - 1)).isoformat() for w in NEW_WINDOWS}
-    rel = [g for g in rel if g["release_date"] >= start[max(NEW_WINDOWS)]
-           and not set(g.get("tags") or []) & EXPLICIT_TAGS and not EXPLICIT.search(g["name"] + " " + plain(g.get("description")))]
-    counts, new, keepnew = {w: collections.Counter() for w in NEW_WINDOWS}, {}, set()
+    def is_game(i):  # not add-ons, soundtracks or games whose release slipped; 0 is a game, 6 is software
+        s = store.get(i)
+        return not s or (s["type"] in (0, 6) and not s["soon"])
+
+    rel = [g for g in rel if is_game(str(g["steam_appid"])) and not explicit(str(g["steam_appid"]), g.get("tags"))
+           and not EXPLICIT.search(g["name"] + " " + plain(g.get("description")))]
+    counts, new = {w: collections.Counter() for w in NEW_WINDOWS}, {}
     tagged, by_tag = {}, {w: collections.defaultdict(collections.Counter) for w in NEW_WINDOWS}
     for g in rel:
         i = str(g["steam_appid"])
@@ -138,26 +157,25 @@ def main():
                     by_tag[w][t][c] += 1
         if rev >= MIN_REVIEWS:
             new[i] = [int(i), clean(g["name"]), c, g["release_date"], int(any(x.lower() == "free to play" for x in g.get("genres") or [])), pos, rev]
-    for w in NEW_WINDOWS:
-        keepnew |= set(sorted((i for i in new if new[i][3] >= start[w]), key=lambda i: (-new[i][6], int(i)))[:TOP])
     write("games.json", rows)
-    write("new.json", [new[i] for i in sorted(keepnew, key=lambda i: (-new[i][6], int(i)))])
 
     # --- searchable tags: names, then each shown game's tags as positions in that list -------------
     for i in keep:
         tagged.setdefault(i, tags_for(meta.get(i)))
-    shown = sorted(keep | keepnew, key=int)
-    names = sorted({t for i in shown for t in tagged[i]} | {t for w in by_tag.values() for t in w}, key=str.lower)
+    names = sorted({t for i in [*keep, *new] for t in tagged[i]} | {t for w in by_tag.values() for t in w}, key=str.lower)
     at, cats = {t: k for k, t in enumerate(names)}, sorted({c for w in counts.values() for c in w})
     with open(os.path.join(OUT, "tags.json"), "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"tags": names, "cats": cats, "games": {i: [at[t] for t in tagged[i]] for i in shown},
+        json.dump({"tags": names, "cats": cats, "games": {i: [at[t] for t in tagged[i]] for i in sorted(keep, key=int)},
                    "released": {str(w): {at[t]: {cats.index(c): n for c, n in sorted(v.items())} for t, v in sorted(by_tag[w].items())} for w in NEW_WINDOWS}},
                   f, ensure_ascii=False, separators=(",", ":"))
+    write("new.json", [new[i] + [[at[t] for t in tagged[i]]] for i in sorted(new, key=lambda i: (-new[i][6], int(i)))])
     json.dump({"first": first, "last": last, "days": n, "newEnd": end,
                "windows": {str(w): {"start": start[w], "counts": dict(counts[w].most_common())} for w in NEW_WINDOWS}},
               open(os.path.join(OUT, "meta.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    print(f"most played: {len(rows)} games, {first} to {last}. new: {len(keepnew)} shown,",
+    print(f"most played: {len(rows)} games, {first} to {last}. new: {len(new)} with {MIN_REVIEWS}+ reviews,",
           {w: sum(c.values()) for w, c in counts.items()}, "released to", end)
+    real = sum(bool(store.get(str(g["steam_appid"]), {}).get("tags")) for g in rel)
+    print(f"new games with real Steam tags: {real:,} of {len(rel):,}")
 
 
 if __name__ == "__main__":

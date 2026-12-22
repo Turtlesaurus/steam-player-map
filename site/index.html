@@ -85,12 +85,12 @@ footer{background:var(--panel);padding:22px 16px 30px;font-size:15px;color:#cdd4
 <footer>
   <h2>How to read this</h2><div>
   <p><b>Most played.</b> Tile size follows player count on a logarithmic scale, and no game takes more than a quarter of its category. Compare sizes loosely and read the numbers for exact values. Players means the highest number seen online at once each day, averaged over the period. Smaller games may be checked only once a day, so their one-day changes are jumpy. Week and month are steadier. A dash means there isn’t enough earlier data to compare.</p>
-  <p><b>New releases.</b> Each category’s area follows how many games came out in it. Tiles are the games with 10 or more reviews, sized by review count, up to the 1,000 most-reviewed. The striped tile stands for all the rest.</p>
+  <p><b>New releases.</b> Each category’s area follows how many games came out in it. Tiles are the games with 10 or more reviews, sized by review count, up to the 1,000 most-reviewed. Search a tag or open a category to see the others. The striped tile stands for all the rest.</p>
   <p><b>Review score</b> is the share of Steam reviews that are positive, over the game’s whole life. Most games score well, so slate marks a typical 75%, green is 95% or higher and red is 50% or lower. Gray means fewer than 10 reviews.</p>
-  <p><b>Categories</b> are one per game. Established games are sorted by their Steam tags. New games rarely have tags yet, so theirs are estimated from the store description, and some will be wrong. Explicit games are left out where the tags or text say so.</p>
-  <p><b>Tags</b> let one game appear in many searches. Games with Steam tags use those. New games without them get their store genres, plus any tag their description names, so tag searches can miss some new releases.</p>
+  <p><b>Categories</b> are one per game. They’re picked from each game’s Steam tags, and tags are checked again every day. The few games with hardly any tags are sorted by their store description, so some will be wrong. Explicit games are left out where the tags or text say so.</p>
+  <p><b>Tags</b> let one game appear in many searches. They come from Steam. A game with none yet gets its store genres, plus any tag its description names, until real ones appear.</p>
   <p id="cover"></p>
-  <p>Player counts and reviews: <a href="https://thegamecensus.com/data">The Game Census</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, averaged and regrouped here. Release dates, tags and newer reviews: <a href="https://github.com/leinstay/steamdb">Game Gauntlets catalogue</a>. Not affiliated with Valve or Steam.</p></div>
+  <p>Player counts: <a href="https://thegamecensus.com/data">The Game Census</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, averaged and regrouped here. Tags and current reviews: Steam. Release dates: <a href="https://github.com/leinstay/steamdb">Game Gauntlets catalogue</a>. Not affiliated with Valve or Steam.</p></div>
 </footer>
 
 <style>
@@ -169,8 +169,8 @@ const ord=(a,b)=>b.n-a.n,tagged=()=>{const k=TG.tags.indexOf(S.t);cur=S.t?POOL.f
 function group(sizeOf){const m=new Map;for(const g of cur){if(!m.has(g.cat))m.set(g.cat,[]);m.get(g.cat).push(g)}
   return[...m].map(([name,list])=>{cap(list);const sc=list.map(score).filter(x=>x!=null);return{name,list,avg:sc.length?Math.round(sc.reduce((a,b)=>a+b)/sc.length):null,s:0}})}
 function compute(){
-  if(isNew()){const W=WIN[S.n];cur=NEWS.filter(g=>g.rel>=W.start);for(const g of cur)g.n=g.rev;cur.sort(ord);cur=cur.slice(0,TOP);cur.forEach((g,i)=>{g.r=i+1;g.w=weight(g.n,MINREV)});
-    POOL=cur;const tk=tagged(),cnt=S.t?Object.fromEntries(Object.entries(TG.released[S.n][tk]||{}).map(([c,n])=>[TG.cats[c],n])):W.counts;total=Object.values(cnt).reduce((a,b)=>a+b,0);
+  if(isNew()){const W=WIN[S.n];cur=NEWS.filter(g=>g.rel>=W.start);for(const g of cur)g.n=g.rev;cur.sort(ord);cur.forEach((g,i)=>{g.r=i+1;g.w=weight(g.n,MINREV)});
+    POOL=cur;const tk=tagged();if(S.c)cur=cur.filter(g=>g.cat===S.c);cur=cur.slice(0,TOP);const cnt=S.t?Object.fromEntries(Object.entries(TG.released[S.n][tk]||{}).map(([c,n])=>[TG.cats[c],n])):W.counts;total=Object.values(cnt).reduce((a,b)=>a+b,0);
     cats=group();for(const[name,k]of Object.entries(cnt)){let c=cats.find(c=>c.name===name);if(!c)cats.push(c={name,list:[],avg:null});c.count=k;c.s=k}}
   else{const P=PER[S.p];for(const g of TOPS){g.n=mean(g.d,P.a)||0;const b=before(g.d,P.b);g.b=b;g.ch=b?(g.n/b-1)*100:null}
     cur=[...TOPS].sort(ord).slice(0,TOP);const base=cur[cur.length-1].n;cur.forEach((g,i)=>{g.r=i+1;g.w=weight(g.n,base)});POOL=cur;tagged();
@@ -231,12 +231,12 @@ $('x').onclick=()=>$('dlg').close();$('dlg').addEventListener('click',e=>{if(e.t
 
 /* controls */
 const pick=e=>{const t=e.target.closest('[data-i]');if(t)show(G[t.dataset.i])};
-$('map').addEventListener('click',e=>{const h=e.target.closest('.h');if(h){S.c=h.dataset.c;draw();sync(true);return}pick(e)});
+$('map').addEventListener('click',e=>{const h=e.target.closest('.h');if(h){S.c=h.dataset.c;compute();draw();sync(true);return}pick(e)});
 ['list','up','dn','hits'].forEach(i=>$(i).addEventListener('click',pick));
 $('per').onclick=e=>{const p=e.target.dataset.p;if(p&&G.length){S[isNew()?'n':'p']=p;save();compute();draw();sync()}};
-$('mode').onclick=e=>{const m=e.target.dataset.m;if(m&&G.length){S.m=m;save();compute();draw();sync(true)}};$('col').onchange=e=>{S.col=e.target.value;save();draw();sync()};
+$('mode').onclick=async e=>{const m=e.target.dataset.m;if(!m||!G.length)return;if(m==='new'&&!await needNew(e.target))return;S.m=m;save();compute();draw();sync(true)};$('col').onchange=e=>{S.col=e.target.value;save();draw();sync()};
 $('view').onclick=e=>{const v=e.target.dataset.v;if(v){S.v=v;draw();sync()}};
-$('cat').onchange=e=>{S.c=e.target.value;draw();sync(true)};$('pal').onclick=()=>{S.alt=!S.alt;save();draw()};
+$('cat').onchange=e=>{S.c=e.target.value;compute();draw();sync(true)};$('pal').onclick=()=>{S.alt=!S.alt;save();draw()};
 /* tags: how many games in this view have each one */
 const norm=x=>x.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu,'');
 function tagCounts(){const n=new Array(TG.tags.length).fill(0);if(isNew())for(const[k,v]of Object.entries(TG.released[S.n]))n[k]=Object.values(v).reduce((a,b)=>a+b,0);else for(const g of POOL)for(const k of g.t)n[k]++;return n}
@@ -250,15 +250,26 @@ $('q').addEventListener('input',hits);$('q').addEventListener('focus',hits);$('t
 for(const i of['hits','tlist','gtags'])$(i).addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t)setTag(TG.tags[t.dataset.t]);else if(e.target.closest('[data-all]'))allTags()});
 $('alltags').onclick=allTags;$('untag').onclick=()=>setTag('');$('tx').onclick=()=>$('tdlg').close();$('tdlg').addEventListener('click',e=>{if(e.target===$('tdlg'))$('tdlg').close()});
 
-/* links: the address after # holds the whole view, such as #new-90-tag-rogue-like or #top-week-game-730 */
+/* links: the address after # holds the whole view, such as #new-90-tag-roguelike or #top-week-game-730 */
 const slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),SITE=document.querySelector('link[rel=canonical]').href;
 const key=()=>(isNew()?'new-'+S.n:'top-'+S.p+(S.col==='review'?'-review':''))+(S.v==='list'?'-list':'')+(S.c?'-in-'+slug(S.c):'')+(S.t?'-tag-'+slug(S.t):'')+(open&&$('dlg').open?'-game-'+open.id:'');
 function sync(push){const h='#'+key();if(location.hash!==h)push?location.hash=h:location.replace(h)}
 function fromLink(){const m=/^#(top|new)-(day|week|month|all|\d+)(-review)?(-list)?(?:-in-(.+?))?(?:-tag-(.+?))?(?:-game-(\d+))?$/.exec(location.hash);if(!m){S.c=S.t='';S.v='map';return null}
   S.m=m[1];if(isNew()){if(WIN[m[2]])S.n=m[2]}else{if(PER[m[2]])S.p=m[2];S.col=m[3]?'review':'change'}
-  S.v=m[4]?'list':'map';S.c=m[5]&&[...new Set(G.map(g=>g.cat))].find(c=>slug(c)===m[5])||'';S.t=m[6]&&TG.tags.find(t=>slug(t)===m[6])||'';return m[7]?G.find(g=>g.id===+m[7]):null}
-addEventListener('hashchange',()=>{if(!G.length||location.hash==='#'+key())return;const g=fromLink();$('tdlg').close();if(!g)$('dlg').close();compute();draw();if(g)show(g)});
+  S.v=m[4]?'list':'map';S.c=m[5]&&[...new Set(G.map(g=>g.cat))].find(c=>slug(c)===m[5])||'';S.t=m[6]&&TG.tags.find(t=>slug(t).replace(/-/g,'')===m[6].replace(/-/g,''))||'';return m[7]?G.find(g=>g.id===+m[7]):null}
+addEventListener('hashchange',async()=>{if(!G.length||location.hash==='#'+key())return;if(wantsNew()&&!await needNew())return;const g=fromLink();$('tdlg').close();if(!g)$('dlg').close();compute();draw();if(g)show(g)});
 $('dlg').addEventListener('close',()=>{if(location.hash.includes('-game-')&&!$('dlg').open)sync()});
+/* new releases are a big file, so it loads only when a view or link needs it */
+const wantsNew=()=>/^#new-/.test(location.hash)||(m=>m&&!G.some(g=>g.id===+m[1]))(/-game-(\d+)$/.exec(location.hash));
+let newJob=null;
+async function needNew(b){if(NEWS.length)return true;const t=b?.textContent;if(b)b.textContent='Loading…';
+  try{const rows=await(newJob??=load('new.json'));if(!NEWS.length){const by=new Map(TOPS.map(g=>[g.id,g])),n=TOPS.length;
+    NEWS=rows.map(([id,name,cat,rel,free,pos,rev,t],i)=>({i:n+i,id,name,cat,rel,free,pos,rev,t,d:by.get(id)?.d}));G=[...TOPS,...NEWS];countSeries(NEWS.filter(g=>!by.has(g.id)));listCats()}return true}
+  catch(e){console.error(e);newJob=null;$('sub').textContent='New releases didn’t load. Try again.';return false}finally{if(b)b.textContent=t}}
+const countSeries=l=>{for(const g of l){const k=g.name.split(/: | - | – /)[0];series.set(k,(series.get(k)||0)+1)}};
+const listCats=()=>{$('cat').innerHTML='<option value="">All categories</option>'+[...new Set([...G.map(g=>g.cat),...TG.cats])].sort().map(c=>`<option>${esc(c)}</option>`).join('')};
+let bytes=0;
+async function load(f){const r=await fetch('data/'+f);if(!r.ok)throw Error(f+' '+r.status);const rd=r.body.getReader(),parts=[];for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);bytes+=value.length;const l=$('load');if(l)l.textContent=`Loading games… ${Math.round(bytes/1024)} KB`}return JSON.parse(await new Blob(parts).text())}
 async function share(b){const url=SITE+'#'+key(),say=t=>{b.textContent=t;setTimeout(()=>b.textContent='Copy link',2000)};
   if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{await navigator.share({title:'Steam player map',url});return}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(url);say('Copied')}catch(e){$('dlg').close();$('link').textContent=url;$('link').hidden=false}}
@@ -273,14 +284,11 @@ let lw=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w
 addEventListener('claude:export',e=>{if(G.length)e.detail.setRows(S.v==='list'?'#list':'#map',inCat().map(g=>({Rank:g.r,Game:g.name,Category:g.cat,Released:g.rel,...(isNew()?{}:{Players:Math.round(g.n),Change:pct(g.ch)}),Tags:g.t.map(k=>TG.tags[k]).join(', '),Reviews:g.rev,Positive:score(g)==null?'':score(g)+'%',Steam:'https://store.steampowered.com/app/'+g.id})))});
 
 async function boot(old){if(old&&old.p)Object.assign(S,old);
-  try{let n=0;const load=async f=>{const r=await fetch('data/'+f);if(!r.ok)throw Error(f+' '+r.status);const rd=r.body.getReader(),parts=[];for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;const l=$('load');if(l)l.textContent=`Loading games… ${Math.round(n/1024)} KB`}return JSON.parse(await new Blob(parts).text())};
-    const[rows,news,meta,tg]=await Promise.all(['games.json','new.json','meta.json','tags.json'].map(load));TG=tg;META=meta;DAYS=meta.days;START=local(meta.first);periods();if(!PER[S.p])S.p='week';if(!WIN[S.n])S.n='30';
+  try{const[rows,meta,tg]=await Promise.all(['games.json','meta.json','tags.json'].map(load));TG=tg;META=meta;DAYS=meta.days;START=local(meta.first);periods();if(!PER[S.p])S.p='week';if(!WIN[S.n])S.n='30';
     await Promise.race([document.fonts.load('600 20px "Barlow Semi Condensed"').catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
-    const mk=([id,name,cat,rel,free,pos,rev,d])=>({id,name,cat,rel,free,pos,rev,d});TOPS=rows.map(mk);const by=new Map(TOPS.map(g=>[g.id,g]));
-    NEWS=news.map(a=>{const g=mk(a);g.d=by.get(g.id)?.d;return g});G=[...TOPS,...NEWS];G.forEach((g,i)=>{g.i=i;g.t=TG.games[g.id]||[]});
+    TOPS=rows.map(([id,name,cat,rel,free,pos,rev,d],i)=>({i,id,name,cat,rel,free,pos,rev,d,t:TG.games[id]||[]}));G=TOPS;countSeries(TOPS);listCats();
     $('cover').textContent=`Player data runs from ${dm(START)} to ${dm(addDay(START,DAYS-1))} and covers games that are popular now, so ones that faded earlier are missing. Some games were only tracked from mid-December. New releases run to ${dm(local(META.newEnd))}, and the newest have had little time to collect reviews.`;
-    $('cat').insertAdjacentHTML('beforeend',[...new Set(G.map(g=>g.cat))].sort().map(c=>`<option>${esc(c)}</option>`).join(''));
-    for(const g of G){if(g.i>=TOPS.length&&by.has(g.id))continue;const k=g.name.split(/: | - | – /)[0];series.set(k,(series.get(k)||0)+1)}
+    if((wantsNew()||(isNew()&&!/^#top-/.test(location.hash)))&&!await needNew()){S.m='top';history.replaceState(null,'',location.pathname+location.search)}
     const g=location.hash?fromLink():null;compute();draw();if(g)show(g)}catch(e){console.error(e);$('load').textContent='The game data didn’t load. Reload the page to try again.'}}
 window.claude?.hot?.snapshot(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);

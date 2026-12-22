@@ -40,7 +40,7 @@
     "Shooters": 884,
     "RPG": 834,
     "Horror": 833,
-    "Platformers": 630,
+    "Platformers": 631,
     "Idle & desktop": 625,
     "Cards & board": 515,
     "Vehicles & racing": 395,
@@ -51,20 +51,20 @@
     "Survival & crafting": 100,
     "Fighting & beat ’em ups": 98,
     "Party & co-op": 81,
-    "MMO": 56
+    "MMO": 55
    }
   },
   "365": {
    "start": "2025-12-22",
    "counts": {
-    "Puzzle & casual": 5598,
+    "Puzzle & casual": 5597,
     "Story & visual novels": 3850,
     "Roguelikes": 2527,
     "Shooters": 2340,
     "RPG": 2339,
     "Strategy & MOBA": 2297,
     "Horror": 2240,
-    "Platformers": 2032,
+    "Platformers": 2033,
     "Management & builders": 1867,
     "Idle & desktop": 1395,
     "Cards & board": 1090,
@@ -76,7 +76,7 @@
     "Survival & crafting": 252,
     "Fighting & beat ’em ups": 216,
     "Party & co-op": 152,
-    "MMO": 131
+    "MMO": 130
    }
   }
  }
