@@ -7,7 +7,7 @@ import argparse, collections, csv, datetime as dt, glob, gzip, io, json, os, re,
 
 from categories import category, plain
 from tags import tags_for
-import steam
+import steam, trends
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT, HIST = os.path.join(ROOT, "site", "data"), os.path.join(ROOT, "history")
@@ -91,10 +91,16 @@ def main():
     start = {w: (dt.date.fromisoformat(end) - dt.timedelta(w - 1)).isoformat() for w in NEW_WINDOWS}
     rel = [g for g in cat if g.get("release_precision") == "day" and start[max(NEW_WINDOWS)] <= (g.get("release_date") or "9") <= end]
     store = steam.fetch([g["steam_appid"] for g in rel] + [r["app_id"] for r in ccu], a.no_steam)
+    moved = 0
     for g in cat:
         s = store.get(str(g["steam_appid"]))
         if s and s["tags"]:
             g["tags"] = s["tags"]
+        if s and s.get("date") and g.get("release_precision") == "day" and s["date"] != g["release_date"]:
+            moved += abs((dt.date.fromisoformat(s["date"]) - dt.date.fromisoformat(g["release_date"])).days) > 2 if g["release_date"] < "2100" else 0
+            g["release_date"] = s["date"]
+    rel = [g for g in rel if start[max(NEW_WINDOWS)] <= g["release_date"] <= end]
+    print(f"steam: {moved:,} release dates off by more than 2 days in the catalogue, corrected")
 
     def explicit(i, tags):
         # Steam's own adults-only flag; players add tags like NSFW to ordinary games as a joke
@@ -146,11 +152,15 @@ def main():
 
     rel = [g for g in rel if is_game(str(g["steam_appid"])) and not explicit(str(g["steam_appid"]), g.get("tags"))
            and not EXPLICIT.search(g["name"] + " " + plain(g.get("description")))]
-    counts, new = {w: collections.Counter() for w in NEW_WINDOWS}, {}
+    counts, new, released = {w: collections.Counter() for w in NEW_WINDOWS}, {}, []
     tagged, by_tag = {}, {w: collections.defaultdict(collections.Counter) for w in NEW_WINDOWS}
     for g in rel:
         i = str(g["steam_appid"])
         c, (pos, rev), tagged[i] = category(i, g), reviews(i, g), tags_for(g)
+        # trends count a game from the day players could first buy it, and skip early-access games from before this year
+        first = min(filter(None, [g["release_date"], g.get("early_access_date"), store.get(i, {}).get("first")]))
+        if first >= start[max(NEW_WINDOWS)]:
+            released.append((i, first, pos, rev))
         for w in NEW_WINDOWS:
             if g["release_date"] >= start[w]:
                 counts[w][c] += 1
@@ -170,6 +180,16 @@ def main():
                    "released": {str(w): {at[t]: {cats.index(c): n for c, n in sorted(v.items())} for t, v in sorted(by_tag[w].items())} for w in NEW_WINDOWS}},
                   f, ensure_ascii=False, separators=(",", ":"))
     write("new.json", [new[i] + [[at[t] for t in tagged[i]]] for i in sorted(new, key=lambda i: (-new[i][6], int(i)))])
+
+    # --- trends: the last 30 days of players against the 30 before, where at least half of those were tracked
+    def window(i, a, b):
+        v = [hist[i][d] for d in days[max(0, a):b] if d in hist[i]]
+        return sum(v) / len(v) if len(v) * 2 >= b - a else None
+    tr = trends.build(released, end, [(i, avg(i, 30), window(i, n - 60, n - 30)) for i in keep], lambda i: tagged[i])
+    print("trends:", {k: v for k, v in tr["all"].items()}, len(tr["tags"]), "tags;", len(rel) - len(released), "earlier early-access games skipped")
+    tr["tags"] = {at[t]: v for t, v in tr["tags"].items()}
+    with open(os.path.join(OUT, "trends.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(tr, f, ensure_ascii=False, separators=(",", ":"))
     json.dump({"first": first, "last": last, "days": n, "newEnd": end,
                "windows": {str(w): {"start": start[w], "counts": dict(counts[w].most_common())} for w in NEW_WINDOWS}},
               open(os.path.join(OUT, "meta.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
